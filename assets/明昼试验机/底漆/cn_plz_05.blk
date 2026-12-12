@@ -1,0 +1,36 @@
+name:t="user"
+
+replace_tex{
+  from:t="ussr_camo_green*"
+  to:t="ussr_camo_green.tga"
+}
+
+set_tex{
+  from:t="plz_05_body_c*"
+  to:t="plz_05_body.tga"
+  param:t="camo_skin_tex"
+}
+
+set_tex{
+  from:t="plz_05_turret_c*"
+  to:t="plz_05_turret.tga"
+  param:t="camo_skin_tex"
+}
+
+set_tex{
+  from:t="plz_05_gun_c*"
+  to:t="plz_05_gun.tga"
+  param:t="camo_skin_tex"
+}
+
+set_tex{
+  from:t="ztz_99a_mg_c*"
+  to:t="ztz_99a_mg.tga"
+  param:t="camo_skin_tex"
+}
+
+set_tex{
+  from:t="mg_qjc88_c*"
+  to:t="mg_qjc88.tga"
+  param:t="camo_skin_tex"
+}

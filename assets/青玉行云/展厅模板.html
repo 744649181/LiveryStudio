@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="__THEME__"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__LIVERY_NAME__ · PLZ-05 涂装鉴赏</title><link rel="icon" href="data:,">
+<style>
+__FONT_FACE__
+:root{color-scheme:light;--paper:#f6f4ec;--ink:#193934;--muted:#52655c;--rule:#c5c9b9;--brass:#917744}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
+main{max-width:1700px;margin:auto;padding:clamp(15px,2.4vw,40px) clamp(16px,4.4vw,78px) 20px}
+header{display:flex;align-items:center;gap:18px;margin-bottom:17px}
+.seal{font:30px/1.05 STKaiti,KaiTi,serif;display:grid;place-items:center;border:2px solid #a24b37;color:#a24b37;width:44px;height:44px;transform:rotate(-3deg);border-radius:6px;outline:1px solid #a24b37;outline-offset:-5px}
+h1{margin:0;font:600 clamp(28px,3.25vw,54px)/1.2 "STZhongsong","Songti SC",SimSun,serif;letter-spacing:.1em}
+.model{margin-left:auto;font:600 clamp(21px,2.2vw,34px)/1 Bahnschrift,"Arial Narrow",sans-serif;letter-spacing:.05em;text-align:right}
+.model small{display:block;font:12px/1.3 "Microsoft YaHei UI",sans-serif;color:var(--muted);margin-top:5px}
+.stage{overflow:hidden;position:relative;isolation:isolate;height:clamp(430px,61vh,740px);border:1px solid var(--rule);border-radius:4px;background:radial-gradient(ellipse at 52% 26%,#f7f5e9 2%,#dbdfcf 65%,#c6cebf)}
+canvas,#still{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas{outline-offset:-4px;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#still{object-fit:contain;background:#1c2328}
+[hidden]{display:none!important}
+.caption{position:absolute;left:18px;top:14px;color:#263e35;background:#f4f3e9e8;padding:4px 10px;border-left:3px solid var(--brass);font-size:13px;pointer-events:none}
+.controls{position:absolute;bottom:14px;right:14px;display:flex;align-items:center;padding:4px;background:#f8f7efd9;border:1px solid #b7bfae;border-radius:5px;gap:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+.controls button{min-height:34px;border:0;background:transparent;padding:4px 10px;font-weight:600;border-radius:3px}
+.controls button:hover,.controls button[aria-pressed=true]{background:#dce3ce}
+.controls button:disabled{opacity:.45;cursor:default}
+button:focus-visible,canvas:focus-visible{outline:3px solid #9d542d}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 19px;color:var(--muted);font-size:13px}
+.palette{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip{width:12px;height:12px;border-radius:50%;border:1px solid #19393426;display:inline-block}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+nav button{position:relative;display:grid;grid-template-columns:62% 1fr;grid-template-rows:clamp(54px,8.2vh,84px);align-items:center;background:#eeeee4;border:1px solid var(--rule);padding:0;text-align:left;overflow:hidden;border-radius:3px}
+nav img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 52%}
+nav span{padding:6px 10px;font-size:13px}
+nav button[aria-pressed=true]{outline:2px solid #336855;outline-offset:-2px;background:#dfe8d6}
+nav button:hover{border-color:var(--ink)}
+footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--rule);margin-top:19px;padding-top:10px;color:var(--muted);font-size:12px}
+@media(max-width:650px){.stage{height:53vh;min-height:298px}.toolbar{align-items:start;flex-direction:column;gap:6px}.controls{bottom:7px;right:7px}.controls button{padding:4px 8px}.caption{top:8px;left:9px}nav{gap:5px}nav button{grid-template-columns:1fr;grid-template-rows:47px auto}nav span{text-align:center;padding:5px 1px}footer{flex-direction:column;gap:3px}header{gap:10px}.seal{width:34px;height:34px;font-size:23px}}
+:root[data-theme=daybreak]{--paper:#f5f3fa;--ink:#281f42;--muted:#5e5771;--rule:#c9c5d5;--brass:#7146ca}
+[data-theme=daybreak] .stage{background:radial-gradient(ellipse at 50% 28%,#faf8ff,#dddbea 70%,#cbc7da)}
+[data-theme=daybreak] .seal{transform:none;border:0;outline:0;background:#c3fa53;color:#32214e;font:700 24px/1 Bahnschrift,sans-serif;clip-path:polygon(14% 0,100% 0,100% 80%,80% 100%,0 100%,0 16%);border-radius:0}
+[data-theme=daybreak] h1{font-family:"Microsoft YaHei UI",sans-serif;font-weight:850;letter-spacing:.05em}
+[data-theme=daybreak] nav button[aria-pressed=true]{outline-color:#704cc2;background:#e3d8ff}
+[data-theme=daybreak] .caption{color:#32214e;background:#fcfbffeb}
+[data-theme=wuling] :is(body,h1,.model,.model small,.seal){font-family:"HarmonyOS Sans SC",sans-serif}
+[data-theme=wuling] h1{font-size:clamp(25px,2.8vw,45px);letter-spacing:.055em}
+[data-theme=wuling] footer a{color:inherit}
+</style>
+<main>
+<header><span aria-hidden="true" class="seal">__SEAL__</span><h1>__LIVERY_NAME__</h1><div class="model">PLZ-05<small>自定义车辆涂装</small></div></header>
+<section class="stage" aria-label="烘焙后车辆模型">
+  <img id="still" alt="烘焙贴图回贴后的车辆视图"><canvas hidden tabindex="0" aria-label="三维车辆，方向键环绕，加减键缩放"></canvas>
+  <div class="caption" id="caption" aria-live="polite">右前全景</div>
+  <div class="controls"><button id="spin" aria-pressed="false" disabled>自动环绕</button><button id="out" aria-label="缩小" disabled>−</button><button id="in" aria-label="放大" disabled>＋</button><button id="reset" disabled>复位</button></div>
+</section>
+<div class="toolbar"><span id="hint" role="status">正在载入烘焙模型…</span><span class="palette">__PALETTE__</span></div>
+<nav aria-label="选择鉴赏视角"></nav>
+<footer><span>图案与底漆取自导出的游戏贴图，未收录贴图的附件使用中性材质。</span><span>PLZ-05 · 360° 涂装鉴赏__FONT_CREDIT__</span></footer>
+</main>
+<script id="data" type="application/json">__BAKED_DATA__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.querySelector("#data").textContent);
+const canvas = document.querySelector("canvas"), still = document.querySelector("#still");
+const hint = document.querySelector("#hint"), spin = document.querySelector("#spin");
+const nav = document.querySelector("nav"), caption = document.querySelector("#caption");
+let index = 0, camera, zoom = 1, rotating = false, draw = null, frame = 0, lastTime = 0;
+function stopSpin() { rotating = false; spin.setAttribute("aria-pressed","false"); spin.textContent = "自动环绕"; }
+function refresh() { if (draw && !frame) frame = requestAnimationFrame(paint); }
+function paint(time) {
+  frame = 0;
+  if (rotating) camera.yaw += Math.min(65,time-lastTime)*.012;
+  lastTime = time; draw(); if (rotating && !document.hidden) refresh();
+}
+function selectView(position) {
+  index = position; camera = {...data.photos[index]}; zoom = 1; stopSpin();
+  still.src = camera.still; still.alt = camera.caption; caption.textContent = camera.caption;
+  [...nav.children].forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
+  refresh();
+}
+for (const [position,view] of data.photos.entries()) {
+  const button = document.createElement("button"), thumb = document.createElement("img"), label = document.createElement("span");
+  thumb.src = view.still; thumb.alt = ""; label.textContent = view.title;
+  button.title = view.caption; button.append(thumb,label); button.onclick = ()=>selectView(position); nav.append(button);
+}
+selectView(0);
+function magnify(factor) { zoom = Math.max(.48,Math.min(5,zoom*factor)); refresh(); }
+function fallback() {
+  stopSpin(); draw = null; if(frame) cancelAnimationFrame(frame); frame=0;
+  canvas.hidden=true; still.hidden=false;
+  document.querySelectorAll(".controls button").forEach(button=>button.disabled=true);
+  hint.textContent="静态回贴模式 · 选择下方缩略图查看全景和细节";
+}
+const vertex = `#version 300 es
+layout(location=0) in vec3 point;
+layout(location=1) in vec2 uv;
+uniform mat4 camera, sunlight;
+out vec2 texcoord; out vec3 world; out vec3 shadowPosition;
+void main(){world=point;texcoord=uv;shadowPosition=(sunlight*vec4(point,1.)).xyz*.5+.5;gl_Position=camera*vec4(point,1.);}`;
+const fragment = `#version 300 es
+precision highp float;
+uniform sampler2D atlas, shadowMap, pearlMap;
+uniform bool pearlCoat;
+uniform vec3 viewDirection;
+uniform int pass, material, neutral;
+uniform bool cutout;
+in vec2 texcoord; in vec3 world,shadowPosition;
+out vec4 color;
+float visibility(vec3 n){
+ vec2 uv=shadowPosition.xy;
+ if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))return 1.;
+ float result=0.;
+ float bias=.00033+.0012*(1.-abs(dot(n,normalize(vec3(.45,1.,.55)))));
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
+   float depth=texture(shadowMap,uv+vec2(float(x),float(y))/2048.).r;
+   result+=step(shadowPosition.z-bias,depth);
+ }
+ return result/9.;
+}
+void main(){
+ if(pass!=2 && cutout && texture(atlas,texcoord).a<.5)discard;
+ if(pass==1){color=vec4(1.);return;}
+ if(pass==2){
+   float shadow=1.-visibility(vec3(0.,1.,0.));
+   float contact=exp(-pow(world.x/3.8,4.)-pow(world.z/1.4,4.));
+   color=vec4(.18,.255,.21,.18*contact+.21*shadow);return;
+ }
+ vec3 n=normalize(cross(dFdx(world),dFdy(world)));
+ vec3 rgb=material==neutral?vec3(.23,.29,.28):material==neutral+1?vec3(.20,.24,.24):texture(atlas,texcoord).rgb;
+ float lit=max(0.,dot(n,normalize(vec3(.45,1.,.55))));
+ float soft=.78+.12*abs(n.y)+.30*lit+.07*max(0.,-n.z);
+ float lightVisibility=visibility(n);
+ rgb*=soft*mix(.83,1.,lightVisibility);
+ if(pearlCoat){
+   float coat=texture(pearlMap,texcoord).r;
+   float facing=clamp(dot(n,viewDirection),0.,1.);
+   vec3 reflected=reflect(-viewDirection,n);
+   float softbox=.5+.5*dot(reflected,normalize(vec3(-.55,.50,.67)));
+   float rim=pow(1.-facing,2.);
+   vec3 tint=mix(vec3(.81,.95,1.),vec3(.96,.86,1.),rim);
+   rgb+=coat*tint*(.024+.20*pow(softbox,5.)+.105*rim)*mix(.55,1.,lightVisibility);
+ }
+ color=vec4(rgb,1.);
+}`;
+function getMatrix(yaw,pitch,center,width,height,depth) {
+  const az=yaw*Math.PI/180, el=pitch*Math.PI/180, ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+  const right=[ca,0,-sa],up=[-sa*se,ce,-ca*se],toward=[sa*ce,se,ca*ce];
+  const result=new Float32Array(16);
+  for(const [row,axis,scale] of [[0,right,2/width],[1,up,2/height],[2,toward,-1/depth]]) {
+    let origin=0;
+    for(let col=0; col<3; col++){result[col*4+row]=axis[col]*scale;origin+=axis[col]*center[col];}
+    result[12+row]=-origin*scale;
+  }
+  result[15]=1; return result;
+}
+function program(gl) {
+  const result=gl.createProgram();
+  for(const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(result,shader);
+  }
+  gl.linkProgram(result);
+  if(!gl.getProgramParameter(result,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(result));
+  gl.useProgram(result);return result;
+}
+async function start() {
+  const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:false});
+  if(!gl || !window.DecompressionStream) return fallback();
+  const scene=program(gl);
+  const names=["camera","sunlight","atlas","shadowMap","pass","material","neutral","cutout","pearlMap","pearlCoat","viewDirection"];
+  const loc=Object.fromEntries(names.map(name=>[name,gl.getUniformLocation(scene,name)]));
+  const zipped=Uint8Array.from(atob(data.mesh),char=>char.charCodeAt(0));
+  const raw=await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const vertexBytes=data.vertices*20;
+  if (raw.byteLength!==vertexBytes+4*data.counts.reduce((sum,count)=>sum+count,0)) throw Error("模型数据长度不符");
+  function vao(vertices,indices){
+    const handle=gl.createVertexArray();gl.bindVertexArray(handle);
+    const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
+    gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);
+    if(indices){const elements=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);}
+    return handle;
+  }
+  const vehicle=vao(new Float32Array(raw,0,data.vertices*5),new Uint32Array(raw,vertexBytes));
+  const floor=vao(new Float32Array([-25,-.025,-25,0,0,25,-.025,-25,1,0,-25,-.025,25,0,1,25,-.025,25,1,1]));
+  async function loadTexture(uri,wrap){
+    const img=new Image();img.src=uri;await img.decode();
+    const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
+    gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    return tex;
+  }
+  const cutouts=new Set(data.cutouts??[data.cutout]);
+  const maps=await Promise.all(data.maps.map((uri,slot)=>loadTexture(uri,cutouts.has(slot)?gl.REPEAT:gl.CLAMP_TO_EDGE)));
+  const pearls=new Map(await Promise.all(Object.entries(data.pearl??{}).map(async ([slot,uri])=>[Number(slot),await loadTexture(uri,gl.CLAMP_TO_EDGE)])));
+  let offset=0;
+  const runs=data.counts.map(count=>{const start=offset;offset+=count*4;return [start,count];});
+  gl.uniform1i(loc.neutral,maps.length);
+  function drawVehicle(){
+    gl.bindVertexArray(vehicle);
+    runs.forEach(([start,count],slot)=>{
+      gl.uniform1i(loc.cutout,cutouts.has(slot));
+      gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,pearls.get(slot)??maps[0]);
+      gl.uniform1i(loc.pearlCoat,pearls.has(slot));gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(loc.material,slot);gl.bindTexture(gl.TEXTURE_2D,maps[slot]||maps[0]);
+      gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,start);
+    });
+  }
+  gl.uniform1i(loc.atlas,0);gl.uniform1i(loc.shadowMap,1);gl.uniform1i(loc.pearlMap,2);
+  const sun=getMatrix(39.3,54.6,[1.4,1.5,0],13,10,15);
+  gl.uniformMatrix4fv(loc.sunlight,false,sun);
+  const depthTex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,depthTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,2048,2048,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+  for(const name of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,name,gl.NEAREST);
+  for(const name of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,name,gl.CLAMP_TO_EDGE);
+  const fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depthTex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("阴影缓冲不可用");
+  gl.bindTexture(gl.TEXTURE_2D,maps[0]);
+  gl.enable(gl.DEPTH_TEST);gl.viewport(0,0,2048,2048);gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.uniform1i(loc.pass,1);gl.uniformMatrix4fv(loc.camera,false,sun);drawVehicle();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,depthTex);gl.activeTexture(gl.TEXTURE0);
+  draw=()=>{
+    const ratio=Math.min(window.devicePixelRatio||1,2),width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+    const aspect=width/height, span=Math.max(camera.height,camera.width/aspect)/zoom;
+    gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const matrix=getMatrix(camera.yaw,camera.pitch,camera.center,span*aspect,span,25);
+    gl.uniformMatrix4fv(loc.camera,false,matrix);
+    gl.uniform3f(loc.viewDirection,-25*matrix[2],-25*matrix[6],-25*matrix[10]);
+    gl.uniform1i(loc.pass,2);gl.bindVertexArray(floor);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    gl.uniform1i(loc.pass,0);drawVehicle();
+  };
+  canvas.hidden=false;still.hidden=true;
+  document.querySelectorAll(".controls button").forEach(button=>button.disabled=false);
+  hint.textContent="拖动环绕 · 滚轮或 ＋／− 缩放 · 选择下方细节可直接定位";refresh();
+  new ResizeObserver(refresh).observe(canvas);
+}
+let pointer=null;
+canvas.onpointerdown=event=>{if(pointer!==null)return;stopSpin();pointer={id:event.pointerId,x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);};
+canvas.onpointermove=event=>{
+  if(!pointer||pointer.id!==event.pointerId)return;
+  camera.yaw-=(event.clientX-pointer.x)*.35;camera.pitch=Math.min(89,Math.max(1,camera.pitch+(event.clientY-pointer.y)*.3));
+  pointer.x=event.clientX;pointer.y=event.clientY;refresh();
+};
+canvas.onlostpointercapture=()=>{pointer=null;};
+canvas.onwheel=event=>{event.preventDefault();magnify(Math.exp(-Math.sign(event.deltaY)*.13));};
+canvas.onkeydown=event=>{
+  const steps={ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,5],ArrowDown:[0,-5]};
+  if(steps[event.key]){event.preventDefault();stopSpin();camera.yaw+=steps[event.key][0];camera.pitch=Math.min(89,Math.max(1,camera.pitch+steps[event.key][1]));refresh();}
+  if(["+","=","-"].includes(event.key)){event.preventDefault();magnify(event.key==="-"?1/1.2:1.2);}
+};
+document.querySelector("#in").onclick=()=>magnify(1.22);
+document.querySelector("#out").onclick=()=>magnify(1/1.22);
+document.querySelector("#reset").onclick=()=>selectView(index);
+spin.onclick=()=>{rotating=!rotating;spin.setAttribute("aria-pressed",String(rotating));spin.textContent=rotating?"暂停环绕":"自动环绕";lastTime=performance.now();refresh();};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&rotating)refresh();});
+canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();fallback();});
+start().catch(error=>{console.error(error);fallback();});
+</script></html>

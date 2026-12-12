@@ -1,0 +1,9 @@
+{
+  "format": "plz05-projection-1",
+  "canvas": [1600, 960],
+  "layers": [
+    {"asset": "assets/elements/wuling/边条_挑檐斗拱.png", "view": "右侧", "width": 310, "angle": 0, "x": 279, "y": 712},
+    {"asset": "assets/elements/wuling/终末地工业_墨黑.png", "view": "右侧", "width": 106, "angle": 0, "x": 435, "y": 578},
+    {"asset": "assets/elements/sui/印章_祀.png", "view": "右侧", "width": 39, "angle": 0, "x": 514, "y": 605}
+  ]
+}

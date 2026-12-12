@@ -1,0 +1,37 @@
+战争雷霆智能涂装工作台 {VERSION} · Windows Python 版
+War Thunder Livery Studio {VERSION} · Windows Python
+
+完整解压后，在 LiveryStudio-Windows-Python 文件夹中打开 PowerShell。
+使用带 pip 和 Tk 的 64 位 Python 3.10 或更新版本，安装前请检查网络。
+Extract all files, open PowerShell here and use 64-bit Python 3.10+ with pip and Tk.
+
+首次安装 / First setup
+  python -m venv .venv
+  .\.venv\Scripts\python.exe -m pip install -r requirements-studio.txt
+
+启动 / Launch
+  .\start.cmd
+
+重复启动会唤醒已打开的工作台。遇到短暂断线时请保留窗口，等待自动重连。
+Starting again brings back the existing window. Keep it open while the engine reconnects.
+
+也可双击 start.cmd。若窗口未打开，执行 .\start.cmd --engine 并用支持 WebGL2
+的 Edge 或 Chrome 打开终端中的本机地址。关闭服务请在终端按 Ctrl+C。
+If no window opens, run .\start.cmd --engine and open the printed URL in Edge or Chrome.
+Use Ctrl+C in that terminal to stop the server.
+
+初次使用可从「文件」菜单打开「明昼试验机」。请把自己的工程另存至新目录。
+个人库中的「移除」只隐藏图片。「移至回收站」会移动磁盘文件，请核对完整路径。
+提取其他车型需额外安装 WT Asset Explorer，详见 docs/other_vehicle.md。
+Open the sample from File. Save your own project in a new folder. Removing an item
+only hides it. Moving it to the Recycle Bin acts on the actual file.
+Other vehicles require WT Asset Explorer. See docs/other_vehicle.md.
+
+可选 MCP 服务 / Optional MCP stdio service
+  .\.venv\Scripts\python.exe -m pip install -r requirements-agent.txt
+  .\start.cmd --mcp
+
+客户端可将命令设为本目录下 .venv\Scripts\python.exe 的绝对路径，
+参数依次为 -X、utf8、studio.py 的绝对路径、--mcp。该命令等待客户端请求。
+For an MCP client, use the absolute path to .venv\Scripts\python.exe with arguments
+-X, utf8, the absolute path to studio.py, and --mcp. This service waits for requests.

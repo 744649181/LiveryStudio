@@ -1,0 +1,163 @@
+newmtl plz_05_body_c__ussr_camo_green
+	illum 2
+	Ns 32.0
+	map_Kd textures/plz_05_body_c__ussr_camo_green.dds
+	map_bump -bm 1 textures/plz_05_body_n_normal_s.png
+	map_Pr textures/plz_05_body_n_rough_s.png
+	map_Pm textures/plz_05_body_n_metal_s.png
+newmtl plz_05_body_c__ussr_camo_green_2
+	illum 2
+	Ns 32.0
+	map_Kd textures/plz_05_body_c__ussr_camo_green.dds
+	map_bump -bm 1 textures/plz_05_body_n_normal_s.png
+	map_Pr textures/plz_05_body_n_rough_s.png
+	map_Pm textures/plz_05_body_n_metal_s.png
+newmtl plz_05_turret_ussr_camo_green
+	illum 2
+	Ns 32.0
+	map_Kd textures/plz_05_turret_c__ussr_camo_green.dds
+	map_bump -bm 1 textures/plz_05_turret_n_normal_s.png
+	map_Pr textures/plz_05_turret_n_rough_s.png
+	map_Pm textures/plz_05_turret_n_metal_s.png
+newmtl side_glass_c
+	illum 2
+	Ns 900.0
+	Kd 0.930 0.960 1.000
+	d 0.025
+	Tr 0.975
+	map_Kd textures/side_glass_c.dds
+	map_bump -bm 1 textures/side_glass_n_normal_s.png
+newmtl us_turret_glass_c
+	illum 2
+	Ns 900.0
+	Kd 0.930 0.960 1.000
+	d 0.025
+	Tr 0.975
+	map_Kd textures/us_turret_glass_c.dds
+	map_bump -bm 1 textures/us_turret_glass_n_normal_s.png
+newmtl plz_05_turret_c__ussr_camo_green
+	illum 2
+	Ns 32.0
+	map_Kd textures/plz_05_turret_c__ussr_camo_green.dds
+	map_bump -bm 1 textures/plz_05_turret_n_normal_s.png
+	map_Pr textures/plz_05_turret_n_rough_s.png
+	map_Pm textures/plz_05_turret_n_metal_s.png
+newmtl plz_05_gun_ussr_camo_green
+	illum 2
+	Ns 32.0
+	map_Kd textures/plz_05_gun_c__ussr_camo_green.dds
+	map_bump -bm 1 textures/plz_05_gun_n_normal_s.png
+	map_Pr textures/plz_05_gun_n_rough_s.png
+	map_Pm textures/plz_05_gun_n_metal_s.png
+newmtl rifled_barrel_a_c
+	illum 2
+	Ns 32.0
+	map_Kd textures/rifled_barrel_a_c.dds
+	map_bump -bm 1 textures/rifled_barrel_a_n_normal_s.png
+	map_Pr textures/rifled_barrel_a_n_rough_s.png
+	map_Pm textures/rifled_barrel_a_n_metal_s.png
+newmtl ztz_99a_mg_ussr_camo_green
+	illum 2
+	Ns 32.0
+	map_Kd textures/ztz_99a_mg_c__ussr_camo_green.dds
+	map_bump -bm 1 textures/ztz_99a_mg_n_normal_s.png
+	map_Pr textures/ztz_99a_mg_n_rough_s.png
+	map_Pm textures/ztz_99a_mg_n_metal_s.png
+newmtl mg_qjc88_c__ussr_camo_green
+	illum 2
+	Ns 32.0
+	map_Kd textures/mg_qjc88_c__ussr_camo_green.dds
+	map_bump -bm 1 textures/mg_qjc88_n_normal_s.png
+	map_Pr textures/mg_qjc88_n_rough_s.png
+	map_Pm textures/mg_qjc88_n_metal_s.png
+newmtl mg_dshkm_ammo_c
+	illum 2
+	Ns 32.0
+	map_Kd textures/mg_dshkm_ammo_c.dds
+	map_d textures/mg_dshkm_ammo_c.dds
+	map_bump -bm 1 textures/mg_dshkm_ammo_n_normal_s.png
+	map_Pr textures/mg_dshkm_ammo_n_rough_s.png
+	map_Pm textures/mg_dshkm_ammo_n_metal_s.png
+newmtl net_f_c
+	illum 2
+	Ns 32.0
+	map_Kd textures/net_f_c.dds
+	map_d textures/net_f_c.dds
+	map_bump -bm 1 textures/net_f_n_normal_s.png
+	map_Pr textures/net_f_n_rough_s.png
+	map_Pm textures/net_f_n_metal_s.png
+newmtl headlight_glass_c
+	illum 2
+	Ns 32.0
+	map_Kd textures/headlight_glass_c.dds
+	map_bump -bm 1 textures/headlight_glass_n_normal_s.png
+	map_Pr textures/headlight_glass_n_rough_s.png
+	map_Pm textures/headlight_glass_n_metal_s.png
+newmtl headlight_glass_c_2
+	illum 2
+	Ns 900.0
+	Kd 0.930 0.960 1.000
+	d 0.025
+	Tr 0.975
+	map_Kd textures/headlight_glass_c.dds
+	map_bump -bm 1 textures/headlight_glass_n_normal_s.png
+newmtl cn_plz_05_phys_track_c
+	illum 2
+	Ns 32.0
+	map_Kd textures/cn_plz_05_phys_track_c.dds
+	map_bump -bm 1 textures/cn_plz_05_phys_track_n_normal_s.png
+	map_Pr textures/cn_plz_05_phys_track_n_rough_s.png
+	map_Pm textures/cn_plz_05_phys_track_n_metal_s.png
+newmtl cn_plz_05_track
+	illum 2
+	Ns 32.0
+	map_Kd textures/cn_plz_05_track_c.dds
+	map_d textures/cn_plz_05_track_c.dds
+	map_bump -bm 1 textures/cn_plz_05_track_n_normal_s.png
+	map_Pr textures/cn_plz_05_track_n_rough_s.png
+	map_Pm textures/cn_plz_05_track_n_metal_s.png
+newmtl cn_plz_05_track_1
+	illum 2
+	Ns 32.0
+	map_Kd textures/cn_plz_05_track_c.dds
+	map_d textures/cn_plz_05_track_c.dds
+	map_bump -bm 1 textures/cn_plz_05_track_n_normal_s.png
+	map_Pr textures/cn_plz_05_track_n_rough_s.png
+	map_Pm textures/cn_plz_05_track_n_metal_s.png
+newmtl plz_05_gun_ussr_camo_green
+	illum 2
+	Ns 32.0
+	map_Kd textures/plz_05_gun_c__ussr_camo_green.dds
+	map_bump -bm 1 textures/plz_05_gun_n_normal_s.png
+	map_Pr textures/plz_05_gun_n_rough_s.png
+	map_Pm textures/plz_05_gun_n_metal_s.png
+newmtl ztz_99a_mg_ussr_camo_green
+	illum 2
+	Ns 32.0
+	map_Kd textures/ztz_99a_mg_c__ussr_camo_green.dds
+	map_bump -bm 1 textures/ztz_99a_mg_n_normal_s.png
+	map_Pr textures/ztz_99a_mg_n_rough_s.png
+	map_Pm textures/ztz_99a_mg_n_metal_s.png
+newmtl plz_05_turret_ussr_camo_green
+	illum 2
+	Ns 32.0
+	map_Kd textures/plz_05_turret_c__ussr_camo_green.dds
+	map_bump -bm 1 textures/plz_05_turret_n_normal_s.png
+	map_Pr textures/plz_05_turret_n_rough_s.png
+	map_Pm textures/plz_05_turret_n_metal_s.png
+newmtl cn_plz_05_track
+	illum 2
+	Ns 32.0
+	map_Kd textures/cn_plz_05_track_c.dds
+	map_d textures/cn_plz_05_track_c.dds
+	map_bump -bm 1 textures/cn_plz_05_track_n_normal_s.png
+	map_Pr textures/cn_plz_05_track_n_rough_s.png
+	map_Pm textures/cn_plz_05_track_n_metal_s.png
+newmtl cn_plz_05_track_1
+	illum 2
+	Ns 32.0
+	map_Kd textures/cn_plz_05_track_c.dds
+	map_d textures/cn_plz_05_track_c.dds
+	map_bump -bm 1 textures/cn_plz_05_track_n_normal_s.png
+	map_Pr textures/cn_plz_05_track_n_rough_s.png
+	map_Pm textures/cn_plz_05_track_n_metal_s.png

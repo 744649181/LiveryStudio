@@ -1,0 +1,39 @@
+{
+  "format": "plz05-projection-1",
+  "canvas": [
+    1600,
+    960
+  ],
+  "layers": [
+    {
+      "asset": "assets/elements/底纹_祥云平铺.png",
+      "view": "右侧",
+      "tile": true,
+      "opacity": 0.35
+    },
+    {
+      "asset": "assets/elements/徽记_圆龙纹.png",
+      "view": "右侧",
+      "width": 200,
+      "angle": 0,
+      "x": 430,
+      "y": 560
+    },
+    {
+      "asset": "assets/elements/边条_云纹.png",
+      "view": "右侧",
+      "width": 600,
+      "angle": 0,
+      "x": 800,
+      "y": 300
+    },
+    {
+      "asset": "assets/elements/文字_数字模板_05.png",
+      "view": "右侧",
+      "width": 120,
+      "angle": 0,
+      "x": 1100,
+      "y": 560
+    }
+  ]
+}

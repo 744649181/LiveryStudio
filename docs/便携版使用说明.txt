@@ -1,0 +1,70 @@
+战争雷霆智能涂装工作台 {VERSION} · Windows 64 位开箱即用双语版
+
+将 ZIP 完整解压到可写文件夹，双击「战争雷霆涂装工作室.exe」即可使用，无需单独安装 Python 或任何插件。在「文件」菜单中打开「明昼试验机」，即可在内置 PLZ-05 上试用。
+
+重复双击会唤醒同一版本的已打开窗口。暂时断线时请保留当前窗口，工作台会自动尝试重连。若启动重试后仍未连接，可点击「重新连接」。退出前请保存工程，关闭窗口或引擎异常退出后无法自动找回未保存的修改。
+
+核心亮点（开箱即用）
+  - 智能选件与多块组合：点击视口顶部紫蓝「智能选件」按钮再点车模，自动生成左右对称配对、同向整面、共边延展、UV 岛与整件选中等方案，悬停卡片实时紫蓝预览；「多块组合」支持清单管理与一键「隔离预览」。
+  - 个人素材库与批量导入：左侧支持多选图片「批量导入」、「导入文件夹」、直接拖入多张图片，以及跨载具永久复用的「个人素材库」（可在设置或素材库右上角挂载你现有的痛车图库目录）。
+  - AI 立绘生成与离线抠图精修：点击左侧「AI立绘/抠图」进入工坊。无需任何 API 即可离线免费使用智能边缘连通抠图、自动裁切、痛车贴纸描边与和谐配色提取；配置 OpenAI 兼容或本地 SD WebUI 生图接口后可直接生成痛车立绘与徽记。
+  - 一键主题涂装模板：点击左侧「主题涂装模板」，5 套通用涂装风格（二次元痛车、现代战术、竞速表演队、王牌典藏、工业机甲）支持任意坦克/战机/舰艇，可导入角色立绘并自动提取和谐三色，一键生成可二次精调的分层工程；右侧图层属性还提供「自动落净面」避障吸附。
+
+界面语言 / Interface language
+  右下角版本号旁的语言菜单可选「跟随系统」「简体中文」或「English」。手动选择后立即生效，下次启动会保留选择。
+  The language menu is in the bottom-right corner of the status bar, next to the version number. Choose System default to follow your Windows display language, or select 简体中文 or English. Your choice takes effect immediately and is saved for the next launch.
+
+在工作台里使用自己的大模型
+  1. 点顶部齿轮「工作台设置」→「自定义大模型」。选择供应商实际支持的接口协议：OpenAI Chat Completions、OpenAI Responses 或 Anthropic Messages。使用 Anthropic 网关时，按供应商要求选择 x-api-key 或 Bearer 鉴权。
+  2. 填写供应商给出的地址（如 https://gateway.example.com/v1）和准确的模型 ID。协议对应的完整接口地址也可以用。需要鉴权时输入自己的 API Key，免密本地服务可留空。点「测试连接」，成功后点「保存模型配置」。密钥由当前 Windows 用户加密保存，换电脑或换用户时需要重新配置。
+  3. 点「Agent 选部件」，再点模型上要修改的面板。打开「Agent 提案」，写出要求，例如“在选中面板上加一个白色编号 07”，点「生成提案」。工作台会把指令和当前编辑上下文发给所配置的模型服务。
+  4. 在视口预览结果，点「接受提议」应用，或「拒绝提议」放弃。接受后可一次撤销这批改动。内置模型入口可直接使用，Codex 和 Claude Code 用户也可以继续用独立插件。
+
+选素材与放置
+  在左侧素材箱中点击缩略图或名称可以选中，再点一次取消。薄荷绿表示当前选中。点同行的「贴花」或「底纹」进入待放置状态，按钮和画布提示变为琥珀色。此时点击装甲才会新增图层。Esc 或「退出当前工具」取消放置，右侧可继续编辑已有图层。
+
+视口与工程
+  右键绕车查看，中键平移，滚轮缩放。画布工具栏的问号可随时查看操作说明。「文件」菜单可打开和保存工程。「导出发布包」将成品写入所选目录。「热更新到游戏」会更新设置中指定的 UserSkins 同名目录。
+
+0.3.0 旧版桌面界面使用说明
+
+将 ZIP 完整解压到可写文件夹，双击「战争雷霆涂装工作室.exe」。工作室自带 Python 运行环境。3D 编辑器需要支持 OpenGL 3.3 的显卡驱动。
+
+第一次使用
+  点「打开示例」查看「明昼试验机」。按住右键拖动车模，滚轮缩放。打开图层页可以选中贴花并调整位置、大小和角度。
+  从空白开始时，点「新建 PLZ-05 方案」→「导入素材」，选一张 PNG，再单击车模表面。自带贴花位于 assets/elements。更多方案位于 preview/projection。
+  在设置中选择简体中文或 English，并选定本机 War Thunder 安装根目录（包含游戏文件的那一级）。扫描载具和安装涂装使用同一目录。点「从游戏选车」，再选择车型。首次读取需要建立索引。内置 PLZ-05 可以离线编辑。
+
+自定义下载的涂装
+  先打开下载包对应的车型，再导入社区涂装的 ZIP，或选择解压目录里的 .blk。工作室使用涂装底图显示整车，之后可叠加、移动、旋转自己的贴花。原作者画进底图的图案已经合并，不能当作独立图层选取。
+  支持文本 BLK 所引用的 DDS 或 TGA 颜色贴图；一个包里有多套涂装时先解压，再选择所需 BLK。转换好的社区底图保存在 %LOCALAPPDATA%\LiveryStudio\community，保存的 JSON 会引用它。换电脑时请一并备份该缓存、载具模型和自己的贴花，并检查工程引用路径。
+  用自己的图片覆盖大面积车身时，可在整车或目标分区上放置贴花，在图层中调节宽度，再从不同角度查看接缝。素材和已保存的工程文件需一起保留。
+
+与 Codex 或 Claude Code 一起改
+  点视图区的「Agent 选部件」，再点模型上的部位。在已连接 livery-studio 的 Agent 中说“分析我刚点的这块，给我一个分区建议”。提议会出现在该窗口。点「接受提议」后，分区及可选贴花一起应用；点「拒绝提议」会保留原稿。「撤销」能撤回整次接受的修改。窗口内可以直接处理尚未保存的方案。
+  Agent 端用 0.2.0 或更新的本地插件或本项目源码启动。开多个窗口时，通过车型、窗口标题和工程路径辨认对应窗口。
+
+保存、导出与搬移
+  按 Ctrl+S 将可编辑方案保存为 JSON。修改内置示例后可以换个文件名另存。
+  从编辑器安装到游戏，工作室会烘焙当前方案，并把游戏贴图与 .blk 写入所选游戏根目录下的 UserSkins 子目录。回到机库，打开相应载具的「自定义」，刷新用户涂装列表，选择新目录名。
+  单独使用「烘焙导出」可在工作室旁的 export 文件夹中保留贴图、方案和回贴预览。
+  搬到另一台电脑时复制整个工作室文件夹。自己添加的贴花建议先放入 assets，再从工作室导入。保存在工作室之外的素材会记录原文件路径。
+  WTExtract.exe 是工作室自动调用的选车后台。work 保存白模及已准备的载具，_internal 保存运行组件。
+
+使用与账号安全
+  War Thunder 官方支持本地 UserSkins，自定义外观只在本人的客户端可见。本程序为第三方创作工具。请遵守素材作者的使用条件，妥善保管账号凭据并备份自制涂装。在适用法律允许的范围内，作者不承担因使用本工具导致的账户或财产损失。
+  官方的本地涂装说明不等于对第三方读取工具或 Agent 的授权。Gaijin 服务条款第 4.3.5 条要求，将游戏或服务内容用于运行、测试或开发 AI 须取得 Gaijin 明确书面授权。可用插件自带的独立双面板样例体验 Agent。
+  官方涂装指南 https://wiki.warthunder.com/cdk/creation_camo
+  Gaijin 服务条款 https://legal.gaijin.net/en/termsofservice
+
+English quick start
+  Open Settings, choose English and select the War Thunder installation folder. Open the matching vehicle before importing a downloaded skin. Add a decal, adjust its size and inspect it on the model. Install the finished skin from the editor, then refresh the user skin list in the game's Customization menu. Settings also contains the safety notice in English.
+
+选车后台使用 WT Asset Explorer（https://github.com/NotNekroz/wt-asset-explorer）。随包运行组件的许可文本位于 _internal/licenses。
+工程、素材与交付
+  新建、打开或换车前可选「保存并继续」「放弃修改」或「取消」。工程目录包含 project.json 和引用素材。
+  个人素材库的「移除」只隐藏条目，点「已移除」可恢复。移至回收站会影响磁盘原件，先核对路径。
+  导出完整目录时可分别选择多视角 PNG 和离线 HTML 展厅。热更新会替换游戏目录下的同名涂装，请先备份。
+  Win64 可接收外部提案。启动 MCP stdio 服务请使用 Python 版，安装 requirements-agent.txt 后运行 start.cmd --mcp。
+  Win64 accepts proposals. To run an MCP server use the Python edition and install requirements-agent.txt.
+

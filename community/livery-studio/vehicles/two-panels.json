@@ -1,0 +1,6 @@
+{
+  "name": "Two-panel studio sample",
+  "model": "examples/two-panels.obj",
+  "template": "examples",
+  "blk": "examples/two-panels.blk"
+}

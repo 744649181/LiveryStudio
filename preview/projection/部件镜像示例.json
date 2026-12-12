@@ -1,0 +1,22 @@
+{
+  "format": "vehicle-studio-2",
+  "canvas": [1600, 960],
+  "vehicle": {
+    "name": "PLZ-05",
+    "model": "work/plz05_model/plz_05_0.obj",
+    "template": "template_cn_plz_05",
+    "blk": "template_cn_plz_05/cn_plz_05.blk"
+  },
+  "layers": [
+    {
+      "asset": "assets/elements/wuling/边条_挑檐斗拱.png",
+      "view": "右侧", "scope": "材质/plz_05_body", "mirror": true,
+      "width": 310, "angle": 0, "x": 279, "y": 712
+    },
+    {
+      "asset": "assets/emblem_dragon.png",
+      "view": "右前斜视", "scope": "材质/plz_05_turret", "mirror": true,
+      "width": 150, "angle": 0, "x": 532, "y": 572
+    }
+  ]
+}

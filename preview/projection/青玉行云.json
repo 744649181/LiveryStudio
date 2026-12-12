@@ -1,0 +1,25 @@
+{
+  "format": "vehicle-studio-2",
+  "canvas": [1600, 960],
+  "vehicle": {
+    "name": "PLZ-05",
+    "model": "work/plz05_model/plz_05_0.obj",
+    "template": "assets/青玉行云/底漆",
+    "blk": "assets/青玉行云/底漆/cn_plz_05.blk"
+  },
+  "layers": [
+    {"asset":"assets/elements/底纹_鳞片平铺.png","view":"右侧","scope":"网格/@root","mirror":true,"tile":true,"opacity":0.56,"width":185,"x":0,"y":0,"angle":0},
+    {"asset":"assets/elements/底纹_祥云平铺.png","view":"车顶","scope":"材质/plz_05_turret","tile":true,"opacity":0.41,"width":140,"x":0,"y":0,"angle":-12},
+    {"asset":"assets/青玉行云/行云长带.png","view":"右侧","scope":"材质/plz_05_body","mirror":true,"width":936,"x":552,"y":737,"angle":0},
+    {"asset":"assets/elements/边条_云纹.png","view":"右侧","scope":"材质/plz_05_turret","mirror":true,"width":310,"x":256,"y":649,"angle":0},
+    {"asset":"assets/青玉行云/月相金轮.png","view":"右侧","scope":"材质/plz_05_turret","width":172,"x":457,"y":575,"angle":0},
+    {"asset":"assets/char_portrait_cutout.png","view":"右侧","scope":"材质/plz_05_turret","width":145,"x":439,"y":602,"angle":0},
+    {"asset":"assets/emblem_dragon.png","view":"左侧","scope":"材质/plz_05_turret","width":147,"x":1150,"y":590,"angle":0},
+    {"asset":"assets/elements/文字_数字模板_05.png","view":"右侧","scope":"材质/plz_05_turret","width":62,"x":257,"y":531,"angle":0},
+    {"asset":"assets/elements/文字_数字模板_05.png","view":"左侧","scope":"材质/plz_05_turret","width":62,"x":1343,"y":531,"angle":0},
+    {"asset":"assets/青玉行云/长风行云.png","view":"右侧","scope":"网格/@root","width":226,"x":355,"y":720,"angle":0},
+    {"asset":"assets/青玉行云/长风行云.png","view":"左侧","scope":"网格/@root","width":226,"x":1245,"y":720,"angle":0},
+    {"asset":"assets/elements/徽记_圆龙纹.png","view":"车顶","scope":"材质/plz_05_body","width":68,"x":859,"y":418,"angle":0},
+    {"asset":"assets/青玉行云/双金箍.png","view":"右侧","scope":"材质/plz_05_gun","mirror":true,"width":44,"x":1454,"y":585,"angle":0}
+  ]
+}

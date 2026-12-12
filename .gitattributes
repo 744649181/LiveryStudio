@@ -1,0 +1,9 @@
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.tga binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.obj -text -diff
+*.blk -text
+*.mtl -text

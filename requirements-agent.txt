@@ -1,0 +1,4 @@
+numpy
+Pillow
+moderngl>=5.12,<6
+mcp>=1.29,<2

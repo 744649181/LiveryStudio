@@ -1,0 +1,16 @@
+{
+  "format": "vehicle-studio-2",
+  "canvas": [1600, 960],
+  "vehicle": "two-panels",
+  "layers": [
+    {
+      "asset": "examples/stripe.png",
+      "scope": "网格/panel_a",
+      "view": "右侧",
+      "x": 480,
+      "y": 480,
+      "width": 280,
+      "angle": 0
+    }
+  ]
+}

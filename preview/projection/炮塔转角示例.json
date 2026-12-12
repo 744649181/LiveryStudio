@@ -1,0 +1,7 @@
+{
+  "format": "plz05-projection-1",
+  "canvas": [1600, 960],
+  "layers": [
+    {"asset": "assets/emblem_dragon.png", "view": "右前斜视", "width": 150, "angle": 0, "x": 532, "y": 572}
+  ]
+}

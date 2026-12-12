@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "livery-studio",
+  "version": "1.2.1",
+  "description": "Inspect vehicle panels, score clean placements, propose live workbench edits, and bake v3/legacy proofs."
+}

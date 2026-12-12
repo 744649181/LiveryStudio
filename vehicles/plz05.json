@@ -1,0 +1,6 @@
+{
+  "name": "PLZ-05",
+  "model": "work/plz05_model/plz_05_0.obj",
+  "template": "template_cn_plz_05",
+  "blk": "template_cn_plz_05/cn_plz_05.blk"
+}

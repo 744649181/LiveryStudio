@@ -1,0 +1,24 @@
+{
+  "format": "vehicle-studio-2",
+  "canvas": [1600, 960],
+  "vehicle": {
+    "name": "PLZ-05",
+    "model": "work/plz05_model/plz_05_0.obj",
+    "template": "assets/青玉行云/底漆",
+    "blk": "assets/青玉行云/底漆/cn_plz_05.blk"
+  },
+  "layers": [
+    {
+      "asset": "assets/青玉行云/月相金轮.png",
+      "view": "右侧", "camera": [0, 0, -1.429, 2.1103, 1.40145, 435.054582],
+      "scope": "面板/plz_05_turret/bone_turret · 右侧面 · c5f00c474d82",
+      "width": 519, "angle": 0, "x": 1113, "y": 426
+    },
+    {
+      "asset": "assets/char_portrait_cutout.png",
+      "view": "右侧", "camera": [0, 0, -1.429, 2.1103, 1.40145, 435.054582],
+      "scope": "面板/plz_05_turret/bone_turret · 右侧面 · c5f00c474d82",
+      "width": 438, "angle": 0, "x": 1058, "y": 507
+    }
+  ]
+}

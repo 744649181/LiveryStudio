@@ -1,0 +1,55 @@
+{
+  "format": "plz05-projection-1",
+  "canvas": [
+    1600,
+    960
+  ],
+  "layers": [
+    {
+      "asset": "assets/elements/sui/底纹_十字徽记.png",
+      "view": "右侧",
+      "tile": true,
+      "opacity": 0.25
+    },
+    {
+      "asset": "assets/elements/sui/徽记_岁兽角纹.png",
+      "view": "右侧",
+      "width": 210,
+      "angle": 0,
+      "x": 430,
+      "y": 545
+    },
+    {
+      "asset": "assets/elements/sui/边条_青鳞纹.png",
+      "view": "右侧",
+      "width": 520,
+      "angle": 0,
+      "x": 870,
+      "y": 660
+    },
+    {
+      "asset": "assets/elements/sui/边条_金珠链.png",
+      "view": "右侧",
+      "width": 420,
+      "angle": 0,
+      "x": 300,
+      "y": 420
+    },
+    {
+      "asset": "assets/elements/sui/印章_祀.png",
+      "view": "右侧",
+      "width": 90,
+      "angle": 0,
+      "x": 1180,
+      "y": 430
+    },
+    {
+      "asset": "assets/elements/sui/徽记_升墨蛟龙.png",
+      "view": "右前斜视",
+      "width": 170,
+      "angle": 0,
+      "x": 640,
+      "y": 520
+    }
+  ]
+}

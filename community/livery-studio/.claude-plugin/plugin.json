@@ -1,0 +1,13 @@
+{
+  "name": "livery-studio",
+  "version": "1.2.1",
+  "author": {"name": "涂装工作室项目"},
+  "description": "Inspect vehicle panels, score clean placements, propose live workbench edits, and bake v3/legacy proofs.",
+  "mcpServers": {
+    "livery-studio": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-B", "-X", "utf8", "${CLAUDE_PLUGIN_ROOT}/server.py"]
+    }
+  }
+}

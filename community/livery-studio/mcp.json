@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "livery-studio": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-B", "-X", "utf8", "${PLUGIN_ROOT}/server.py"]
+    }
+  }
+}
