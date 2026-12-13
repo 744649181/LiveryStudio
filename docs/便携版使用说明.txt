@@ -17,11 +17,25 @@
 在工作台里使用自己的大模型
   1. 点顶部齿轮「工作台设置」→「自定义大模型」。选择供应商实际支持的接口协议：OpenAI Chat Completions、OpenAI Responses 或 Anthropic Messages。使用 Anthropic 网关时，按供应商要求选择 x-api-key 或 Bearer 鉴权。
   2. 填写供应商给出的地址（如 https://gateway.example.com/v1）和准确的模型 ID。协议对应的完整接口地址也可以用。需要鉴权时输入自己的 API Key，免密本地服务可留空。点「测试连接」，成功后点「保存模型配置」。密钥由当前 Windows 用户加密保存，换电脑或换用户时需要重新配置。
-  3. 点「Agent 选部件」，再点模型上要修改的面板。打开「Agent 提案」，写出要求，例如“在选中面板上加一个白色编号 07”，点「生成提案」。工作台会把指令和当前编辑上下文发给所配置的模型服务。
+  3. 点「智能选件」，再点模型上要修改的面板。打开「Agent 提案」→「单次提案」，写出要求，例如“在选中面板上加一个白色编号 07”，点「生成提案」。工作台会把指令和当前编辑上下文发给所配置的模型服务。
   4. 在视口预览结果，点「接受提议」应用，或「拒绝提议」放弃。接受后可一次撤销这批改动。内置模型入口可直接使用，Codex 和 Claude Code 用户也可以继续用独立插件。
+
+AI 自主创作 / AI full design
+  打开「Agent 提案」→「AI 自主创作」。选一张已导入的主图或只用图形和文字。已有选区时可优先定位主图，其余图层仍覆盖整车。描述风格、配色和编号后点「开始整车创作」。
+  工作台分 2–3 次请求已配置的模型，可能按次或用量计费。默认只发描述、几何统计、主图配色和新增图层参数。开启视觉复核会加发包含原涂装的四视图和主图缩略图，需模型支持图片。仅使用有权交给模型处理的内容。
+  点「四视图复核」查看烘焙结果和落点风险。拖动车模检查后接受或拒绝。接受会在原图层上方增加可编辑文件夹，Ctrl+Z 可整组撤销。保存、导出、安装仍由你决定。可从「Agent 提案」停止运行中的任务，已发送的请求无法撤回。
+  Open Agent proposal → AI full design. Pick optional artwork, describe colors, style and lettering, then choose Design full livery. A selection can anchor the main graphic while the rest covers the vehicle.
+  The configured model receives design data in 2–3 calls. Charges may apply. Images stay local unless you enable vision, which sends four views including existing paint and the selected thumbnail. Use only authorized materials. Review the proofs, then accept or reject. Ctrl+Z removes an accepted folder in one step.
 
 选素材与放置
   在左侧素材箱中点击缩略图或名称可以选中，再点一次取消。薄荷绿表示当前选中。点同行的「贴花」或「底纹」进入待放置状态，按钮和画布提示变为琥珀色。此时点击装甲才会新增图层。Esc 或「退出当前工具」取消放置，右侧可继续编辑已有图层。
+
+DDS 贴图
+  单张图片可点「导入图片」或拖入窗口。多张图片可用「批量导入」「导入文件夹」，也可在个人素材库里添加。直接导入的 DDS 会按原文件归档，收藏时保留原始编码和已有的缩小层级。带 BLK 的社区涂装仍按清单转为 TGA 工作底图，保留 Alpha。
+  点素材旁的剪刀进入精修。RGBA 显示透明效果，RGB 可查看透明区域下的颜色，Alpha 以灰度显示透明通道。预览选择不改变文件。DDS 默认关闭自动抠图和裁切。要修改透明度，可反转 Alpha 或将整张图设为不透明。
+  点「导出 DDS…」按原图分辨率应用当前精修设置并另存单张无损 DDS。要保留图层和引用，请另存工程。「另存为新素材」保留原素材，「覆盖原素材并刷新图层」更新工程中的引用，原始磁盘文件不变。
+  导出整车时，在「导出发布包」或「确认更新游戏涂装」里选「贴图格式」。TGA 是默认值。DDS · RGBA8 保留全部颜色与 Alpha，DDS · DXT5 可减小体积，但颜色和透明度有损。两种 DDS 模式都无损保存法线与辅助贴图。选择随工程保存，校样、ZIP、完整目录和热更新使用同一格式。
+  支持单张二维 DDS，每边最多 8192 像素。已验证的输入包括 RGBA8、BGRA8、BGRX8、DXT1/3/5 和多种 DX10 编码（含 BC1/2/3 sRGB、BC4/5 UNORM、BC7 sRGB）。编辑和重新编码只使用最高分辨率图像，不重新生成 mipmap。立方体、体积纹理、纹理数组及不支持的编码会提示错误。
 
 视口与工程
   右键绕车查看，中键平移，滚轮缩放。画布工具栏的问号可随时查看操作说明。「文件」菜单可打开和保存工程。「导出发布包」将成品写入所选目录。「热更新到游戏」会更新设置中指定的 UserSkins 同名目录。

@@ -509,6 +509,7 @@ def extract_harmony_palette(img: Image.Image, count: int = 5) -> list[str]:
 def refine_asset_image(
     img: Image.Image,
     *,
+    alpha_mode: str = "keep",
     remove_bg: bool = False,
     bg_tolerance: float = 28.0,
     bg_feather: float = 1.2,
@@ -520,6 +521,12 @@ def refine_asset_image(
 ) -> tuple[Image.Image, list[str]]:
     """Run local refinement pipeline (cutout -> trim -> sticker outline) and return (image, harmony_palette)."""
     out = img.convert("RGBA")
+    if alpha_mode == "opaque":
+        out.putalpha(255)
+    elif alpha_mode == "invert":
+        out.putalpha(out.getchannel("A").point(lambda a: 255 - a))
+    elif alpha_mode != "keep":
+        raise ValueError("Invalid alpha mode")
     if remove_bg:
         out = remove_background_flood(
             out,

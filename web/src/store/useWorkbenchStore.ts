@@ -1328,6 +1328,7 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
         revision: res.revision,
         selectedId: nextSel,
         pendingProposal: null,
+        showProof: false,
         history: [...truncated, entry],
         historyIndex: truncated.length,
         dirty: true,

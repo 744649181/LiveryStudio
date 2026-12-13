@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#121715" />
+  <title>LiveryStudio 2.0 · 战争雷霆智能涂装工作台 | War Thunder 3D Livery Workbench</title>
+  <meta name="description" content="在三维装甲表面直接排布涂装、智能选区防串色、AI 自主创作整车方案并经四视图烘焙校样，一键导出 4K TGA / DDS 游戏涂装包。" />
+  <style>
+    :root {
+      --bg-0: #101413;
+      --bg-1: #161b19;
+      --bg-2: #1c2220;
+      --bg-3: #232a27;
+      --line: #313b37;
+      --line-strong: #46554f;
+      --text-0: #f1f6f3;
+      --text-1: #c5d1cc;
+      --text-2: #8fa099;
+      --mint: #a4dfcf;
+      --mint-bright: #c5f6e8;
+      --mint-dim: rgba(164, 223, 207, 0.14);
+      --iris: #938bff;
+      --iris-dim: rgba(147, 139, 255, 0.15);
+      --amber: #f3b844;
+      --amber-dim: rgba(243, 184, 68, 0.15);
+      --radius-lg: 16px;
+      --radius-md: 11px;
+      --shadow-frame: 0 28px 70px -18px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(164, 223, 207, 0.12);
+      --font-sans: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, ui-monospace, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg-0); color: var(--text-0); color-scheme: dark; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-0);
+      background-image:
+        radial-gradient(920px 440px at 50% -60px, rgba(84, 150, 132, 0.19), transparent 70%),
+        radial-gradient(640px 360px at 85% 240px, rgba(120, 110, 235, 0.10), transparent 72%),
+        linear-gradient(to right, rgba(164, 223, 207, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(164, 223, 207, 0.032) 1px, transparent 1px);
+      background-size: auto, auto, 44px 44px, 44px 44px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; height: auto; display: block; }
+    code, pre, .mono { font-family: var(--font-mono); }
+
+    .container {
+      width: min(1220px, calc(100% - 2.5rem));
+      margin-inline: auto;
+    }
+
+    /* Sticky Top Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(16, 20, 19, 0.84);
+      border-bottom: 1px solid rgba(70, 85, 79, 0.55);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 62px;
+      padding-block: 0.45rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-size: 0.98rem;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #213731, #15211e);
+      border: 1px solid rgba(164, 223, 207, 0.42);
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .version-chip {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+      background: var(--mint-dim);
+      color: var(--mint-bright);
+      border: 1px solid rgba(164, 223, 207, 0.35);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.35rem;
+      font-size: 0.86rem;
+      color: var(--text-1);
+    }
+    .nav-links a:hover { color: var(--mint-bright); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .lang-toggle {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+    }
+    .lang-btn {
+      white-space: nowrap;
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.28rem 0.58rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .lang-btn[aria-pressed="true"] {
+      background: #2b453e;
+      color: var(--mint-bright);
+    }
+    .btn {
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 0.56rem 1rem;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+    .btn:focus-visible, .lang-btn:focus-visible, .tab-btn:focus-visible, .tpl-btn:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 2px;
+    }
+    .btn-primary {
+      background: var(--mint);
+      color: #11201b;
+      box-shadow: 0 6px 20px -6px rgba(164, 223, 207, 0.45);
+    }
+    .btn-primary:hover { background: var(--mint-bright); }
+    .btn-ghost {
+      background: rgba(28, 34, 32, 0.9);
+      color: var(--text-0);
+      border-color: var(--line-strong);
+    }
+    .btn-ghost:hover { border-color: var(--mint); background: var(--bg-3); }
+    .btn-lg {
+      font-size: 0.95rem;
+      padding: 0.76rem 1.32rem;
+      border-radius: 10px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 3.8rem 0 2.5rem;
+    }
+    .hero-header {
+      max-width: 850px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--mint-bright);
+      background: rgba(31, 51, 45, 0.72);
+      border: 1px solid rgba(164, 223, 207, 0.34);
+      border-radius: 999px;
+      padding: 0.28rem 0.85rem;
+      margin-bottom: 1.15rem;
+    }
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 10px var(--mint);
+    }
+    h1 {
+      margin: 0 0 1.05rem;
+      font-size: clamp(2rem, 4.1vw, 3.25rem);
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+    }
+    .hero-accent {
+      background: linear-gradient(95deg, #ffffff 10%, #a4dfcf 58%, #f3cf7a 98%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      margin: 0 0 1.7rem;
+      font-size: clamp(1rem, 1.45vw, 1.14rem);
+      color: var(--text-1);
+      max-width: 760px;
+    }
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 1.35rem;
+    }
+    .spec-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 1.3rem;
+      font-size: 0.8rem;
+      color: var(--text-2);
+      font-family: var(--font-mono);
+      margin-bottom: 2.2rem;
+    }
+    .spec-strip span::before {
+      content: "◆ ";
+      color: var(--mint);
+    }
+
+    /* Studio Window Frame */
+    .studio-frame {
+      background: var(--bg-1);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--shadow-frame);
+      overflow: hidden;
+    }
+    .frame-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      padding: 0.62rem 1rem;
+      background: linear-gradient(180deg, #212826, #191f1d);
+      border-bottom: 1px solid var(--line);
+      font-size: 0.76rem;
+      color: var(--text-2);
+    }
+    .frame-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .frame-dots i {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #3a4541;
+      display: block;
+    }
+    .frame-dots i:first-child { background: #5a7a70; }
+    .frame-status {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--mint);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .zoomable {
+      cursor: zoom-in;
+      width: 100%;
+    }
+
+    /* Metrics Bento Strip */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    .metric-card {
+      background: linear-gradient(180deg, rgba(28, 34, 32, 0.92), rgba(22, 27, 25, 0.92));
+      border: 1px solid var(--line);
+      border-top-color: rgba(164, 223, 207, 0.22);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.2rem;
+    }
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.32rem;
+      font-weight: 700;
+      color: var(--mint-bright);
+      margin-bottom: 0.25rem;
+    }
+    .metric-label {
+      font-size: 0.84rem;
+      color: var(--text-1);
+      font-weight: 600;
+    }
+    .metric-desc {
+      font-size: 0.77rem;
+      color: var(--text-2);
+      margin-top: 0.2rem;
+    }
+
+    /* Section Headings */
+    section { padding: 4.2rem 0 1rem; }
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--mint);
+      margin-bottom: 0.45rem;
+    }
+    h2 {
+      margin: 0 0 0.7rem;
+      font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+      letter-spacing: -0.02em;
+    }
+    .section-lead {
+      margin: 0 0 2rem;
+      color: var(--text-1);
+      max-width: 720px;
+      font-size: 0.98rem;
+    }
+
+    /* Interactive 4-Tab Tour */
+    .tour-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-bottom: 1.15rem;
+    }
+    .tab-btn {
+      text-align: left;
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.05rem;
+      color: var(--text-1);
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .tab-btn:hover {
+      border-color: var(--line-strong);
+      background: var(--bg-2);
+    }
+    .tab-btn[aria-selected="true"] {
+      background: linear-gradient(180deg, rgba(42, 68, 61, 0.55), rgba(26, 36, 33, 0.95));
+      border-color: var(--mint);
+      color: var(--text-0);
+      box-shadow: inset 0 1px 0 rgba(197, 246, 232, 0.2);
+    }
+    .tab-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--mint);
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+    .tab-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+    .tab-brief {
+      font-size: 0.77rem;
+      color: var(--text-2);
+      display: block;
+      line-height: 1.45;
+    }
+    .tour-stage {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .tour-aside {
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 1.45rem;
+    }
+    .tour-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      background: var(--mint-dim);
+      color: var(--mint-bright);
+      margin-bottom: 0.7rem;
+    }
+    .tour-aside h3 {
+      margin: 0 0 0.65rem;
+      font-size: 1.22rem;
+    }
+    .tour-aside p {
+      margin: 0 0 1rem;
+      font-size: 0.9rem;
+      color: var(--text-1);
+    }
+    .tour-points {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.65rem;
+    }
+    .tour-points li {
+      font-size: 0.84rem;
+      color: var(--text-1);
+      padding-left: 1.25rem;
+      position: relative;
+    }
+    .tour-points li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: var(--mint);
+      font-weight: 700;
+    }
+
+    /* AI Architecture Pipeline */
+    .pipeline-box {
+      background: linear-gradient(180deg, #171d1b, #131816);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      padding: 1.6rem;
+    }
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .pipe-step {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      position: relative;
+    }
+    .pipe-idx {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.35rem;
+    }
+    .pipe-step h3 {
+      margin: 0 0 0.45rem;
+      font-size: 0.98rem;
+    }
+    .pipe-step p {
+      margin: 0;
+      font-size: 0.81rem;
+      color: var(--text-2);
+    }
+    .guard-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1.2rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--line);
+    }
+    .guard-pill {
+      font-size: 0.77rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      background: rgba(147, 139, 255, 0.11);
+      border: 1px solid rgba(147, 139, 255, 0.32);
+      color: #dad7ff;
+    }
+
+    /* 5 Universal Style Templates */
+    .tpl-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 1.2rem;
+    }
+    .tpl-list {
+      display: grid;
+      gap: 0.5rem;
+    }
+    .tpl-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      width: 100%;
+      padding: 0.8rem 0.95rem;
+      border-radius: 10px;
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      color: var(--text-1);
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+    .tpl-btn[aria-selected="true"] {
+      background: var(--bg-3);
+      border-color: var(--mint);
+      color: var(--text-0);
+    }
+    .swatches {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .swatches i {
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: block;
+    }
+    .tpl-detail {
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.2rem;
+    }
+    .tpl-preview-band {
+      height: 82px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.4rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .tpl-plate {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.88rem;
+      letter-spacing: 0.08em;
+      padding: 0.28rem 0.75rem;
+      border-radius: 6px;
+      background: rgba(16, 20, 22, 0.88);
+      border: 2px solid currentColor;
+      z-index: 1;
+    }
+    .tpl-num {
+      font-family: Impact, "Arial Black", sans-serif;
+      font-size: 1.85rem;
+      letter-spacing: 0.04em;
+      color: #f4f4f2;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      z-index: 1;
+    }
+    .tpl-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+    .tpl-meta-cell {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 0.75rem 0.9rem;
+    }
+    .tpl-meta-cell small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-2);
+      margin-bottom: 0.15rem;
+    }
+    .tpl-meta-cell strong {
+      font-size: 0.86rem;
+      font-family: var(--font-mono);
+      color: var(--mint-bright);
+    }
+
+    /* Download & Verification Matrix */
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.1rem;
+    }
+    .dl-card {
+      min-width: 0;
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .dl-card > div { min-width: 0; }
+    .dl-card.featured {
+      border-color: rgba(164, 223, 207, 0.6);
+      background: linear-gradient(180deg, rgba(35, 55, 49, 0.45), rgba(22, 27, 25, 0.96));
+    }
+    .dl-card h3 { margin: 0.3rem 0 0.45rem; font-size: 1.12rem; overflow-wrap: anywhere; }
+    .dl-card p { margin: 0; font-size: 0.84rem; color: var(--text-1); }
+    .sha-box {
+      background: #0d1110;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-2);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .code-panel {
+      margin-top: 1.25rem;
+      background: #0d1110;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .code-panel pre {
+      margin: 0;
+      min-width: 0;
+      max-width: 100%;
+      font-size: 0.79rem;
+      color: #d6e5df;
+      overflow-x: auto;
+    }
+
+    /* Lightbox Dialog */
+    dialog.lightbox {
+      max-width: min(94vw, 1380px);
+      max-height: 92vh;
+      padding: 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      background: var(--bg-1);
+      color: var(--text-0);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85);
+    }
+    dialog.lightbox::backdrop { background: rgba(5, 8, 7, 0.82); }
+    .lightbox-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.82rem;
+    }
+
+    footer.site-footer {
+      margin-top: 4.5rem;
+      border-top: 1px solid var(--line);
+      padding: 2.2rem 0 3rem;
+      font-size: 0.81rem;
+      color: var(--text-2);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+    }
+    .footer-links a:hover { color: var(--mint-bright); }
+
+    @media (max-width: 980px) {
+      .nav-links { display: none; }
+      .metrics-grid, .tour-tabs, .pipeline-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tour-stage, .tpl-layout, .dl-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .container { width: calc(100% - 1.5rem); }
+      .metrics-grid, .tour-tabs, .pipeline-steps, .tpl-meta-grid { grid-template-columns: minmax(0, 1fr); }
+      .hero { padding-top: 2.2rem; }
+      .brand span.brand-sub, .topbar .version-chip, .frame-status { display: none; }
+      .frame-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      .nav-actions { gap: 0.35rem; }
+      .nav-actions .btn { padding: 0.4rem 0.62rem; font-size: 0.76rem; }
+      .guard-pill { overflow-wrap: anywhere; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M4 19L11.5 5H15.5L8 19H4Z" fill="#FFAE42"/>
+            <path d="M10.5 19L18 5H21L13.5 19H10.5Z" fill="#A4DFCF"/>
+          </svg>
+        </span>
+        <span>LiveryStudio <span class="brand-sub" data-zh="· 智能涂装工作台" data-en="· 3D Livery Workbench">· 智能涂装工作台</span></span>
+        <span class="version-chip">v2.0.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#tour" data-zh="实机导览" data-en="Interactive Tour">实机导览</a>
+        <a href="#autodesign" data-zh="AI 自主创作" data-en="AI Autodesign">AI 自主创作</a>
+        <a href="#templates" data-zh="五套风格模板" data-en="Style Templates">五套风格模板</a>
+        <a href="#download" data-zh="下载与校验" data-en="Download &amp; SHA-256">下载与校验</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Language switch">
+          <button type="button" class="lang-btn" id="btn-zh" aria-pressed="true">中文</button>
+          <button type="button" class="lang-btn" id="btn-en" aria-pressed="false">EN</button>
+        </div>
+        <a class="btn btn-ghost" href="https://github.com/744649181/LiveryStudio" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary" href="https://github.com/744649181/LiveryStudio/releases/download/v2.0.0/LiveryStudio-2.0.0-Win64.zip" data-zh="下载 Win64" data-en="Get Win64">下载 Win64</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-header">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span data-zh="v2.0.0 正式发布 · AI 自主整车涂装 + 二维 DDS 无损工坊" data-en="v2.0.0 Release · AI Full-Vehicle Design + Lossless 2D DDS Workshop">v2.0.0 正式发布 · AI 自主整车涂装 + 二维 DDS 无损工坊</span>
+          </div>
+          <h1>
+            <span data-zh="直接在三维装甲上排布涂装，" data-en="Design liveries directly on 3D armor — ">直接在三维装甲上排布涂装，</span><br />
+            <span class="hero-accent" data-zh="让几何引擎与 AI 守住每一条接缝。" data-en="with geometry &amp; AI guarding every UV seam.">让几何引擎与 AI 守住每一条接缝。</span>
+          </h1>
+          <p class="hero-sub" data-zh="专为《战争雷霆》打造的非破坏性分层 3D 涂装工作台。内置紫蓝智能拓扑选件、本机 GPU 4K 烘焙与 Dagor _n 法线材质合成；接入你自己的大模型即可自主规划整车涂装、自动避让前景遮挡并生成四视图实测校样。" data-en="A non-destructive, layered 3D livery workbench built for War Thunder. Features topology-aware Smart Select, local 4K GPU baking with Dagor _n PBR normal preservation, lossless/DXT5 DDS editing, and BYOK AI full-vehicle design with automatic overlap avoidance and four-view proofs.">专为《战争雷霆》打造的非破坏性分层 3D 涂装工作台。内置紫蓝智能拓扑选件、本机 GPU 4K 烘焙与 Dagor _n 法线材质合成；接入你自己的大模型即可自主规划整车涂装、自动避让前景遮挡并生成四视图实测校样。</p>
+
+          <div class="hero-ctas">
+            <a class="btn btn-primary btn-lg" href="https://github.com/744649181/LiveryStudio/releases/download/v2.0.0/LiveryStudio-2.0.0-Win64.zip">
+              <span data-zh="下载 Win64 便携版 (v2.0.0)" data-en="Download Win64 Portable (v2.0.0)">下载 Win64 便携版 (v2.0.0)</span>
+            </a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/744649181/LiveryStudio/releases/tag/v2.0.0">
+              <span data-zh="发行说明与 Python 包" data-en="Release Notes &amp; Python ZIP">发行说明与 Python 包</span>
+            </a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/744649181/LiveryStudio">
+              <span data-zh="浏览源码与 8 份示例" data-en="Explore Source &amp; 8 Samples">浏览源码与 8 份示例</span>
+            </a>
+          </div>
+
+          <div class="spec-strip">
+            <span data-zh="免安装解压即用 (Windows x64)" data-en="Zero-Install Portable Win64">免安装解压即用 (Windows x64)</span>
+            <span data-zh="WebGL2 + ModernGL 4K 烘焙" data-en="WebGL2 + ModernGL 4K Baker">WebGL2 + ModernGL 4K 烘焙</span>
+            <span data-zh="TGA / DDS RGBA8 / DDS DXT5" data-en="TGA / DDS RGBA8 / DDS DXT5">TGA / DDS RGBA8 / DDS DXT5</span>
+            <span data-zh="OpenAI / Anthropic + DPAPI 本机密钥加密" data-en="OpenAI / Anthropic + Windows DPAPI">OpenAI / Anthropic + DPAPI 本机密钥加密</span>
+          </div>
+        </div>
+
+        <div class="studio-frame">
+          <div class="frame-bar">
+            <div class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span data-zh="LiveryStudio 2.0 · 3D ↔ UV 实时双联视口（内置「明昼试验机」21 层完整工程 · 点击图片放大）" data-en="LiveryStudio 2.0 · Live 3D ↔ UV Split Viewport (Bundled 21-layer Daybreak Prototype · Click to zoom)">LiveryStudio 2.0 · 3D ↔ UV 实时双联视口（内置「明昼试验机」21 层完整工程 · 点击图片放大）</span>
+            <span class="frame-status">● 127.0.0.1 · Local GPU Ready</span>
+          </div>
+          <img class="zoomable" src="./workbench.png" width="1440" height="880" alt="LiveryStudio 2.0 3D and UV split workbench view" />
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-val">3D ↔ UV</div>
+            <div class="metric-label" data-zh="双向同步投影与防拉丝" data-en="Bi-directional Projection">双向同步投影与防拉丝</div>
+            <div class="metric-desc" data-zh="任意机位贴花自动计算法线掠射衰减与四边羽化，实时消除弧面折角拉丝。" data-en="Grazing-angle normal falloff and 4-edge feathering prevent stretch across curved armor.">任意机位贴花自动计算法线掠射衰减与四边羽化，实时消除弧面折角拉丝。</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">0% Overlap</div>
+            <div class="metric-label" data-zh="Alpha 感知前景层间避让" data-en="Alpha-Aware Layer Avoidance">Alpha 感知前景层间避让</div>
+            <div class="metric-desc" data-zh="v2.0 自主创作结合透明通道与 3D 表面自动错开主图、铭牌与双侧正读编号。" data-en="v2.0 AI design separates artwork, nameplates and bilateral numbers using rendered alpha &amp; 3D surfaces.">v2.0 自主创作结合透明通道与 3D 表面自动错开主图、铭牌与双侧正读编号。</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">4K + _n PBR</div>
+            <div class="metric-label" data-zh="铆钉细节与金属光滑度直写" data-en="Rivet AO &amp; _n PBR Synthesis">铆钉细节与金属光滑度直写</div>
+            <div class="metric-desc" data-zh="无损保留原车 _n 法线 G/A 凹凸通道，按图层材质写入哑光、半光、亮漆或金属反光。" data-en="Preserves original _n G/A normal channels while synthesizing per-layer smoothness &amp; metalness.">无损保留原车 _n 法线 G/A 凹凸通道，按图层材质写入哑光、半光、亮漆或金属反光。</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">8192 px DDS</div>
+            <div class="metric-label" data-zh="无损 RGBA8 / DXT5 双通道流" data-en="Lossless RGBA8 &amp; DXT5 DDS">无损 RGBA8 / DXT5 双通道流</div>
+            <div class="metric-desc" data-zh="支持 BC1–BC7 DX10 二维 DDS 导入、Alpha 通道检视精修、校样与一键游戏热更新。" data-en="Import DX10 BC1–BC7 DDS textures, inspect RGBA/RGB/Alpha, and export TGA or DDS packages.">支持 BC1–BC7 DX10 二维 DDS 导入、Alpha 通道检视精修、校样与一键游戏热更新。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 4-Tab Workbench Tour -->
+    <section id="tour">
+      <div class="container">
+        <div class="section-tag">Interactive Workbench Tour</div>
+        <h2 data-zh="四大核心工作流，全部在本机闭环完成" data-en="Four Core Workflows, Running Locally End-to-End">四大核心工作流，全部在本机闭环完成</h2>
+        <p class="section-lead" data-zh="点击下方功能页签切换真实引擎界面截图。无论是手工精排 20+ 层痛车方案，还是让大模型一次性给出整车初稿，结果始终是可逐层调整、可 Ctrl+Z 单步撤销的非破坏性 v3 工程树。" data-en="Switch tabs below to inspect real v2.0.0 engine captures. Every manual tool and AI proposal produces a clean, editable v3 layer tree with single-step Ctrl+Z undo.">点击下方功能页签切换真实引擎界面截图。无论是手工精排 20+ 层痛车方案，还是让大模型一次性给出整车初稿，结果始终是可逐层调整、可 Ctrl+Z 单步撤销的非破坏性 v3 工程树。</p>
+
+        <div class="tour-tabs" role="tablist" aria-label="Feature previews">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab="0">
+            <span class="tab-num">01 / NEW IN 2.0</span>
+            <span class="tab-title" data-zh="AI 自主创作与四视图校样" data-en="AI Full Design &amp; 4-View Proof">AI 自主创作与四视图校样</span>
+            <span class="tab-brief" data-zh="整车规划、层间避让、2–3 轮复核与烘焙校样" data-en="Whole-vehicle layout, overlap solver &amp; baked proofs">整车规划、层间避让、2–3 轮复核与烘焙校样</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="1">
+            <span class="tab-num">02 / 3D + UV ENGINE</span>
+            <span class="tab-title" data-zh="3D ↔ UV 双联与分层材质" data-en="3D ↔ UV Split &amp; Layered PBR">3D ↔ UV 双联与分层材质</span>
+            <span class="tab-brief" data-zh="左 3D 车模 + 右 2D 贴图展开双向点选核对" data-en="Synchronized 3D model and 2D UV atlas editing">左 3D 车模 + 右 2D 贴图展开双向点选核对</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="2">
+            <span class="tab-num">03 / TOPOLOGY SOLVER</span>
+            <span class="tab-title" data-zh="紫蓝智能选件与防串色" data-en="Smart Select &amp; Bleed Guard">紫蓝智能选件与防串色</span>
+            <span class="tab-brief" data-zh="一键生成对称配对、共边延展与共享纹素抠除" data-en="Mirror pairs, edge clusters &amp; shared-texel protection">一键生成对称配对、共边延展与共享纹素抠除</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="3">
+            <span class="tab-num">04 / TEXTURE WORKSHOP</span>
+            <span class="tab-title" data-zh="二维 DDS 工坊与离线抠图" data-en="2D DDS &amp; Offline Cutout">二维 DDS 工坊与离线抠图</span>
+            <span class="tab-brief" data-zh="RGBA/RGB/Alpha 通道精修、贴纸描边与和谐取色" data-en="Channel inspector, edge cutout &amp; harmony palette">RGBA/RGB/Alpha 通道精修、贴纸描边与和谐取色</span>
+          </button>
+        </div>
+
+        <div class="tour-stage">
+          <div class="studio-frame">
+            <div class="frame-bar">
+              <div class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <span id="tour-caption">AI 自主创作 · 四视图实测烘焙校样与层间无覆盖检查</span>
+              <span class="frame-status">v2.0.0</span>
+            </div>
+            <img id="tour-img" class="zoomable" src="./site/ai-autodesign.png" width="1440" height="880" alt="LiveryStudio feature preview" />
+          </div>
+
+          <aside class="tour-aside" id="tour-panel">
+            <span class="tour-badge" id="tour-badge">NEW IN v2.0.0</span>
+            <h3 id="tour-h3">AI 自主整车创作与几何/层间双重核验</h3>
+            <p id="tour-p">在「Agent 提案 → AI 自主创作」中选择一张主图并描述风格与编号，工作台会在私有草稿上完成整车底漆、饰带、双侧正读文字及最多 4 个装饰图案的编排与复核。</p>
+            <ul class="tour-points" id="tour-list">
+              <li>结合实际渲染 Alpha 透明区域、旋转与 3D 可见面自动错开主图、铭牌与战术编号</li>
+              <li>本地拦截复核轮次中拉低表面评分或重新遮挡主图的改位，窄面板明确区分「表面可见」与「层间覆盖」</li>
+              <li>图片发送默认关闭；按需开启视觉复核后才发送四视图校样与主图缩略图</li>
+              <li>接受后归入独立 AI 图层组文件夹，支持 Ctrl+Z / Ctrl+Y 单步完整撤销与重做</li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Architecture & Privacy -->
+    <section id="autodesign">
+      <div class="container">
+        <div class="section-tag">Local-First AI Architecture</div>
+        <h2 data-zh="大模型负责审美构图，本地几何引擎负责严苛兜底" data-en="LLMs Handle Aesthetic Composition; Local Geometry Enforces Precision">大模型负责审美构图，本地几何引擎负责严苛兜底</h2>
+        <p class="section-lead" data-zh="内置模型连接器直接支持 OpenAI（Chat Completions / Responses）与 Anthropic（x-api-key / Bearer），也可通过独立 MCP 插件连接 Codex 或 Claude Code。模型永不直接读写磁盘、导出文件或覆盖原工程。" data-en="Connect OpenAI (Chat Completions / Responses) or Anthropic (x-api-key / Bearer) directly, or pair Codex / Claude Code via the optional MCP plugin. Models never receive arbitrary file or export permissions.">内置模型连接器直接支持 OpenAI（Chat Completions / Responses）与 Anthropic（x-api-key / Bearer），也可通过独立 MCP 插件连接 Codex 或 Claude Code。模型永不直接读写磁盘、导出文件或覆盖原工程。</p>
+
+        <div class="pipeline-box">
+          <div class="pipeline-steps">
+            <div class="pipe-step">
+              <div class="pipe-idx">STEP 01 · OBSERVE</div>
+              <h3 data-zh="本地表面与配色提取" data-en="Surface &amp; Palette Analysis">本地表面与配色提取</h3>
+              <p data-zh="自动扫描车模 UV 独占净面、当前选区共享纹素统计与主图和谐五色，绝不上传本机绝对路径。" data-en="Scans UV-exclusive armor zones, selection shared-texel stats and artwork harmony colors without leaking local paths.">自动扫描车模 UV 独占净面、当前选区共享纹素统计与主图和谐五色，绝不上传本机绝对路径。</p>
+            </div>
+            <div class="pipe-step">
+              <div class="pipe-idx">STEP 02 · PLAN &amp; ANCHOR</div>
+              <h3 data-zh="整车布局与选区锚定" data-en="Whole-Vehicle Plan &amp; Anchor">整车布局与选区锚定</h3>
+              <p data-zh="从 5 套几何自适应风格模板生成底漆、双色分件与饰带；开启选区优先时将主图精准锁定至指定分区。" data-en="Builds two-tone base coats, skirt bands and bilateral lettering; anchors main artwork onto your active selection.">从 5 套几何自适应风格模板生成底漆、双色分件与饰带；开启选区优先时将主图精准锁定至指定分区。</p>
+            </div>
+            <div class="pipe-step">
+              <div class="pipe-idx">STEP 03 · OVERLAP ARENA</div>
+              <h3 data-zh="3D 净面评分与层间避让" data-en="3D Scoring &amp; De-Overlapping">3D 净面评分与层间避让</h3>
+              <p data-zh="按主图 → 编号 → 铭牌 → 装饰的优先级检测透明通道与跨机位 3D 遮挡，自动镜像平移或缩放次要文字。" data-en="Evaluates multi-view UV seams and alpha-masked 3D collisions, shifting or scaling secondary text symmetrically.">按主图 → 编号 → 铭牌 → 装饰的优先级检测透明通道与跨机位 3D 遮挡，自动镜像平移或缩放次要文字。</p>
+            </div>
+            <div class="pipe-step">
+              <div class="pipe-idx">STEP 04 · GPU PROOF</div>
+              <h3 data-zh="四视图烘焙校样与审定" data-en="4-View GPU Proof &amp; Review">四视图烘焙校样与审定</h3>
+              <p data-zh="在真实 UV 贴图上完成 GPU 烘焙并拼合右、左、顶、右前斜视校样，最多两轮受限微调后交由用户确认。" data-en="Bakes real UV textures on the GPU for right, left, top and front-right proofs across up to 2 guarded review turns.">在真实 UV 贴图上完成 GPU 烘焙并拼合右、左、顶、右前斜视校样，最多两轮受限微调后交由用户确认。</p>
+            </div>
+          </div>
+
+          <div class="guard-bar">
+            <span class="guard-pill" data-zh="🔒 Windows DPAPI 当前用户密钥加密" data-en="🔒 Windows DPAPI User-Scoped Key Encryption">🔒 Windows DPAPI 当前用户密钥加密</span>
+            <span class="guard-pill" data-zh="🖼️ 默认仅传文字与几何统计（视觉模式按需勾选）" data-en="🖼️ Text-Only by Default (Opt-In Vision Proofs)">🖼️ 默认仅传文字与几何统计（视觉模式按需勾选）</span>
+            <span class="guard-pill" data-zh="🛡️ 工程或选区变化时旧后台任务自动失效" data-en="🛡️ Stale In-Flight Drafts Auto-Invalidate on Edit">🛡️ 工程或选区变化时旧后台任务自动失效</span>
+            <span class="guard-pill" data-zh="↩️ 接受前零工程改动 · 接受后单步撤销" data-en="↩️ Private Draft Preview · 1-Step Ctrl+Z Undo">↩️ 接受前零工程改动 · 接受后单步撤销</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 Built-in Universal Style Templates -->
+    <section id="templates">
+      <div class="container">
+        <div class="section-tag">5 Universal Geometry-Fitted Templates</div>
+        <h2 data-zh="五套自适应主题涂装模板，通用于坦克、战机与舰艇" data-en="Five Adaptive Livery Templates for Tanks, Aircraft &amp; Ships">五套自适应主题涂装模板，通用于坦克、战机与舰艇</h2>
+        <p class="section-lead" data-zh="既可在左侧「主题涂装模板」向导中离线一键生成，也可作为 AI 自主创作的底层骨架。自动识别炮塔/机身主展示区、侧裙贯穿饰带与车顶净面中轴，双侧文字始终左起正读。" data-en="Use standalone offline in the 1-click Template Wizard or as the structural foundation for AI Full Design. Automatically maps turret/fuselage hero cheeks, hull skirt bands and clean roof centerlines with readable bilateral text.">既可在左侧「主题涂装模板」向导中离线一键生成，也可作为 AI 自主创作的底层骨架。自动识别炮塔/机身主展示区、侧裙贯穿饰带与车顶净面中轴，双侧文字始终左起正读。</p>
+
+        <div class="tpl-layout">
+          <div class="tpl-list" role="tablist" aria-label="Livery templates">
+            <button type="button" class="tpl-btn" role="tab" aria-selected="true" data-tpl="0">
+              <span data-zh="01 · 二次元痛车展车" data-en="01 · Itasha Showcase">01 · 二次元痛车展车</span>
+              <span class="swatches"><i style="background:#203041"></i><i style="background:#568890"></i><i style="background:#F3DE8C"></i></span>
+            </button>
+            <button type="button" class="tpl-btn" role="tab" aria-selected="false" data-tpl="1">
+              <span data-zh="02 · 现代战术识别" data-en="02 · Modern Tactical">02 · 现代战术识别</span>
+              <span class="swatches"><i style="background:#344338"></i><i style="background:#9AB09F"></i><i style="background:#E6B44C"></i></span>
+            </button>
+            <button type="button" class="tpl-btn" role="tab" aria-selected="false" data-tpl="2">
+              <span data-zh="03 · 竞速 / 表演队拉花" data-en="03 · Racing &amp; Aerobatic">03 · 竞速 / 表演队拉花</span>
+              <span class="swatches"><i style="background:#183C48"></i><i style="background:#69CEB6"></i><i style="background:#FFAE42"></i></span>
+            </button>
+            <button type="button" class="tpl-btn" role="tab" aria-selected="false" data-tpl="3">
+              <span data-zh="04 · 王牌镀金典藏" data-en="04 · Ace Heritage">04 · 王牌镀金典藏</span>
+              <span class="swatches"><i style="background:#1F2B25"></i><i style="background:#D8B35A"></i><i style="background:#C83E3B"></i></span>
+            </button>
+            <button type="button" class="tpl-btn" role="tab" aria-selected="false" data-tpl="4">
+              <span data-zh="05 · 重工警示机甲" data-en="05 · Industrial Hazard">05 · 重工警示机甲</span>
+              <span class="swatches"><i style="background:#2A2E33"></i><i style="background:#F2B830"></i><i style="background:#E06D3B"></i></span>
+            </button>
+          </div>
+
+          <div class="tpl-detail">
+            <div>
+              <div class="tpl-preview-band" id="tpl-band" style="background: linear-gradient(110deg, #203041 38%, #568890 78%, #F3DE8C 100%);">
+                <span class="tpl-plate" id="tpl-plate" style="color:#F3DE8C;">ENDFIELD</span>
+                <span class="tpl-num" id="tpl-num">07</span>
+              </div>
+              <h3 id="tpl-title" style="margin:1.1rem 0 0.45rem; font-size:1.22rem;">二次元痛车展车 · Itasha Character Showcase</h3>
+              <p id="tpl-desc" style="margin:0; color:var(--text-1); font-size:0.9rem;">最大化角色立绘展示净面，自动搭配主侧板斜切衬带、侧裙渐变加速饰带、双平行包边细线与顶面主题中轴带；导入立绘时可一键提取和谐三色。</p>
+            </div>
+
+            <div class="tpl-meta-grid">
+              <div class="tpl-meta-cell">
+                <small data-zh="默认 PBR 材质质感" data-en="Default PBR Finish">默认 PBR 材质质感</small>
+                <strong id="tpl-mat">semi_gloss (半光展车漆)</strong>
+              </div>
+              <div class="tpl-meta-cell">
+                <small data-zh="主视觉区布局" data-en="Hero Zone Element">主视觉区布局</small>
+                <strong id="tpl-hero">角色立绘 + 斜切主题衬带</strong>
+              </div>
+              <div class="tpl-meta-cell">
+                <small data-zh="双侧正读与防越界" data-en="Bilateral Protection">双侧正读与防越界</small>
+                <strong data-zh="UV 独占面板自动裁剪" data-en="UV-Exclusive Scoped">UV 独占面板自动裁剪</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & Checksums -->
+    <section id="download">
+      <div class="container">
+        <div class="section-tag">Download &amp; Integrity Verification</div>
+        <h2 data-zh="获取 LiveryStudio v2.0.0" data-en="Get LiveryStudio v2.0.0">获取 LiveryStudio v2.0.0</h2>
+        <p class="section-lead" data-zh="自带 PLZ-05 模型模板与「明昼试验机」（21 层）、「青玉行云」等 8 份可编辑工程，无需配置模型密钥或安装游戏即可开箱体验全部 3D 编辑与烘焙流程。" data-en="Ships with the PLZ-05 template and 8 editable layered projects (including the 21-layer Daybreak Prototype) so you can explore 3D editing and GPU baking immediately without an API key.">自带 PLZ-05 模型模板与「明昼试验机」（21 层）、「青玉行云」等 8 份可编辑工程，无需配置模型密钥或安装游戏即可开箱体验全部 3D 编辑与烘焙流程。</p>
+
+        <div class="dl-grid">
+          <div class="dl-card featured">
+            <div>
+              <span class="version-chip" data-zh="推荐 · 开箱即用" data-en="Recommended · Portable">推荐 · 开箱即用</span>
+              <h3>LiveryStudio-2.0.0-Win64.zip</h3>
+              <p data-zh="Windows 64 位独立便携版，内置 Python 运行时、WebGL2 前端与载具提取后台，完整解压后双击「战争雷霆涂装工作室.exe」即可启动。" data-en="Standalone Windows x64 portable package with bundled runtime, WebGL2 UI and vehicle extractor. Extract all files and run the EXE.">Windows 64 位独立便携版，内置 Python 运行时、WebGL2 前端与载具提取后台，完整解压后双击「战争雷霆涂装工作室.exe」即可启动。</p>
+            </div>
+            <div>
+              <div class="sha-box" title="SHA-256">SHA-256: fe94ba415c3719937568bc900b2db974e482b5ca5787138fcb48ef9e883a4f7a</div>
+              <a class="btn btn-primary" style="width:100%; margin-top:0.75rem;" href="https://github.com/744649181/LiveryStudio/releases/download/v2.0.0/LiveryStudio-2.0.0-Win64.zip" data-zh="下载 Win64 便携版" data-en="Download Win64 ZIP">下载 Win64 便携版</a>
+            </div>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <span class="version-chip">Python 3.10+ · MCP Ready</span>
+              <h3>LiveryStudio-Windows-Python-2.0.0.zip</h3>
+              <p data-zh="包含已构建好的前端资源、全部 Python 引擎源码与示例工程。适合开发者或需要运行 start.cmd --mcp 连接 Codex / Claude Code 的用户。" data-en="Pre-built web assets + full Python engine and 8 sample projects. Ideal for Python 3.10+ users or running start.cmd --mcp with Codex / Claude Code.">包含已构建好的前端资源、全部 Python 引擎源码与示例工程。适合开发者或需要运行 start.cmd --mcp 连接 Codex / Claude Code 的用户。</p>
+            </div>
+            <div>
+              <div class="sha-box" title="SHA-256">SHA-256: 95c329583b8d62189a4e3011b8cab7eec498dd6f67a2574cbdfe1f5ce9f63c55</div>
+              <a class="btn btn-ghost" style="width:100%; margin-top:0.75rem;" href="https://github.com/744649181/LiveryStudio/releases/download/v2.0.0/LiveryStudio-Windows-Python-2.0.0.zip" data-zh="下载 Windows Python 版" data-en="Download Python ZIP">下载 Windows Python 版</a>
+            </div>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <span class="version-chip">MIT Code · Full Source</span>
+              <h3 data-zh="源码构建与校验清单" data-en="Source Archive &amp; Checksums">源码构建与校验清单</h3>
+              <p data-zh="包含 React 19 + TypeScript + WebGL2 前端源码、ModernGL 烘焙器、自动化回归测试套件与全部三份压缩包的 SHA256SUMS.txt。" data-en="Full React 19 + TypeScript + WebGL2 frontend source, ModernGL GPU baker, automated test suites, and official SHA256SUMS.txt.">包含 React 19 + TypeScript + WebGL2 前端源码、ModernGL 烘焙器、自动化回归测试套件与全部三份压缩包的 SHA256SUMS.txt。</p>
+            </div>
+            <div>
+              <div class="sha-box">Get-FileHash .\LiveryStudio-2.0.0-Win64.zip -Algorithm SHA256</div>
+              <div style="display:flex; gap:0.5rem; margin-top:0.75rem;">
+                <a class="btn btn-ghost" style="flex:1;" href="https://github.com/744649181/LiveryStudio/releases/download/v2.0.0/SHA256SUMS.txt">SHA256SUMS</a>
+                <a class="btn btn-ghost" style="flex:1;" href="https://github.com/744649181/LiveryStudio" data-zh="GitHub 仓库" data-en="Repository">GitHub 仓库</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-panel">
+          <pre id="quick-cmd">git clone https://github.com/744649181/LiveryStudio.git
+cd LiveryStudio &amp;&amp; python -m venv .venv &amp;&amp; .\.venv\Scripts\python.exe -m pip install -r requirements-studio.txt
+pnpm --dir web install --frozen-lockfile &amp;&amp; pnpm --dir web run build &amp;&amp; .\start.cmd</pre>
+          <button type="button" class="btn btn-ghost" id="copy-btn" data-zh="复制启动命令" data-en="Copy Commands">复制启动命令</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Image preview">
+    <div class="lightbox-bar">
+      <span id="lightbox-title">LiveryStudio 2.0</span>
+      <button type="button" class="btn btn-ghost" id="lightbox-close" style="padding:0.25rem 0.7rem;" data-zh="关闭 (Esc)" data-en="Close (Esc)">关闭 (Esc)</button>
+    </div>
+    <img id="lightbox-img" src="./workbench.png" alt="Enlarged workbench preview" />
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--text-1);">LiveryStudio v2.0.0</strong> ·
+        <span data-zh="原创程序代码按 MIT 许可证开源；游戏内容、美术素材、模型与第三方组件保留各自权利（详见 NOTICE.md）。本项目为独立社区工具，与游戏发行商无隶属关系。" data-en="Original program code is licensed under MIT; game content, artwork, models and third-party components retain their respective rights (see NOTICE.md). Independent community tool.">原创程序代码按 MIT 许可证开源；游戏内容、美术素材、模型与第三方组件保留各自权利（详见 NOTICE.md）。本项目为独立社区工具，与游戏发行商无隶属关系。</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/744649181/LiveryStudio/releases">Releases</a>
+        <a href="https://github.com/744649181/LiveryStudio/blob/main/README.md">README</a>
+        <a href="https://github.com/744649181/LiveryStudio/blob/main/CONTRIBUTING.md">Contributing</a>
+        <a href="https://github.com/744649181/LiveryStudio/blob/main/NOTICE.md">Notice &amp; Licenses</a>
+        <a href="https://github.com/744649181/LiveryStudio/blob/main/SECURITY.md">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const tours = [
+        {
+          img: './site/ai-autodesign.png',
+          badge: { zh: 'NEW IN v2.0.0', en: 'NEW IN v2.0.0' },
+          caption: {
+            zh: 'AI 自主创作 · 四视图实测烘焙校样与层间无覆盖检查',
+            en: 'AI Full Design · Four-View GPU Baked Proof & Zero-Overlap Verification'
+          },
+          h3: {
+            zh: 'AI 自主整车创作与几何 / 层间双重核验',
+            en: 'Autonomous Whole-Vehicle Design with Geometry & Overlap Guards'
+          },
+          p: {
+            zh: '在「Agent 提案 → AI 自主创作」中选择一张主图并描述风格与编号，工作台会在私有草稿上完成整车底漆、饰带、双侧正读文字及最多 4 个装饰图案的编排与复核。',
+            en: 'Pick optional main artwork and describe your color scheme and numbering. LiveryStudio plans a complete editable livery on a private draft and verifies it across up to two review turns.'
+          },
+          points: {
+            zh: [
+              '结合实际渲染 Alpha 透明区域、旋转与 3D 可见面自动错开主图、铭牌与战术编号',
+              '本地拦截复核轮次中拉低表面评分或重新遮挡主图的改位，窄面板明确区分「表面可见」与「层间覆盖」',
+              '图片发送默认关闭；按需开启视觉复核后才发送四视图校样与主图缩略图',
+              '接受后归入独立 AI 图层组文件夹，支持 Ctrl+Z / Ctrl+Y 单步完整撤销与重做'
+            ],
+            en: [
+              'Separates main artwork, nameplates and bilateral numbers using rendered alpha masks and 3D surface visibility',
+              'Rejects review moves that lower surface score or re-occlude artwork; distinguishes Surface Visible vs Layer Overlap on tight panels',
+              'Images stay local by default; four-view proofs and thumbnails are sent only when vision review is enabled',
+              'Commits into an editable AI layer group folder with single-step Ctrl+Z / Ctrl+Y undo and redo'
+            ]
+          }
+        },
+        {
+          img: './workbench.png',
+          badge: { zh: 'WEBGL2 + MODERNGL 4K', en: 'WEBGL2 + MODERNGL 4K' },
+          caption: {
+            zh: '3D ↔ UV 实时双联视口 · 内置「明昼试验机」21 层完整工程',
+            en: 'Live 3D ↔ UV Split Viewport · Bundled 21-Layer Daybreak Prototype'
+          },
+          h3: {
+            zh: '所见即所得的三维投影与 2D UV 双向核对',
+            en: 'WYSIWYG 3D Projection Paired with Live 2D UV Inspection'
+          },
+          p: {
+            zh: '左屏自由环绕 3D 车模拖拽贴花、缩放旋转与调节主光源角度，右屏实时同步展开对应材质槽的 2D UV 贴图与接缝位置。',
+            en: 'Drag, scale and rotate decals directly on the 3D vehicle while inspecting real-time 2D UV island boundaries, seams and PBR specular highlights side by side.'
+          },
+          points: {
+            zh: [
+              '支持文件夹作用域裁剪、图层独显（Solo）、混合模式、吸管容差换色与 HSL 调色',
+              '内置快照对比功能，可在「A/B 对比」模式下拖动分屏滑块审片',
+              '一键「烘焙回读校样」将真实导出的 TGA / DDS 回贴至三维车模检查最终分辨率',
+              '自包含 .livery 工程目录与 .livery.zip 便携归档，跨电脑无损迁移全部引用素材'
+            ],
+            en: [
+              'Folder scope clipping, layer Solo, blend modes, eyedropper color replacement and HSL adjustments',
+              'Built-in A/B snapshot wipe comparison for side-by-side design review',
+              'One-click GPU Bake Proof reads back actual exported TGA / DDS maps onto the 3D model',
+              'Self-contained .livery folders and portable .livery.zip bundles preserve every linked asset'
+            ]
+          }
+        },
+        {
+          img: './site/smart-select.png',
+          badge: { zh: 'SMART TOPOLOGY', en: 'SMART TOPOLOGY' },
+          caption: {
+            zh: '紫蓝智能选件 · 一键生成对称配对、同向整面与 UV 岛方案',
+            en: 'Smart Select · Instant Mirror Pairs, Co-Planar Clusters & Seam-Free UV Islands'
+          },
+          h3: {
+            zh: '点一下装甲面板，自动算出最干净的无串色分区',
+            en: 'Click Any Armor Panel for Instant, Bleed-Protected Selection Schemes'
+          },
+          p: {
+            zh: '针对战雷模型常见的左右共用 UV 与复杂外挂附件遮挡，智能选件按几何共边、朝向法线与 UV 独占率生成多套候选方案，悬停卡片即可实时紫蓝高亮预览。',
+            en: 'Solves shared-UV bleed and accessory occlusion by ranking mirror pairs, same-side clusters, edge-connected neighbors and complete UV islands with live hover previews.'
+          },
+          points: {
+            zh: [
+              '存为「命名组合分区」后自动启用区外共享纹素抠除，彻底杜绝涂左翼串色到右翼或内构',
+              '支持「多块组合」连续混选 3D 面板与 2D UV 岛，并可一键开启「隔离预览」',
+              '内置多视角净面综合评分器，量化核心区遮挡率、平整度、跨岛接缝与有效像素宽度',
+              '自动识别履带、玻璃等不可涂装网格并给出明确提示'
+            ],
+            en: [
+              'Named surface groups automatically mask out texels shared with outside parts to prevent UV bleed',
+              'Mix 3D panels and 2D UV islands freely in Multi-Select with one-click Isolated Preview',
+              'Multi-view placement scorer quantifies focal visibility, surface flatness, UV seam crossings and texel width',
+              'Automatically detects non-paintable tracks, glass and external attachments'
+            ]
+          }
+        },
+        {
+          img: './site/dds-workshop.png',
+          badge: { zh: 'LOSSLESS & DXT5 DDS', en: 'LOSSLESS & DXT5 DDS' },
+          caption: {
+            zh: '素材精修工坊 · 二维 DDS 通道检视、离线边缘抠图与和谐配色提取',
+            en: 'Asset Workshop · 2D DDS Channel Inspector, Offline Cutout & Harmony Palette'
+          },
+          h3: {
+            zh: '原生二维 DDS 工作流与零 API 免费立绘精修',
+            en: 'Native 2D DDS Pipeline & Zero-API Offline Character Cutout'
+          },
+          p: {
+            zh: '直接拖入最高 8192×8192 的二维 DDS 或 PNG/TGA 素材，无需第三方修图软件即可检视透明通道、抠除纯色背景、添加痛车白边并提取整车配色。',
+            en: 'Import 2D DDS (up to 8192×8192) or PNG/TGA artwork directly. Inspect RGBA/RGB/Alpha channels, remove backgrounds offline, add sticker outlines and extract 5-color palettes.'
+          },
+          points: {
+            zh: [
+              '支持 RGBA8、BGRA8、BGRX8、DXT1/3/5 及 11 种 DX10 编码（含 BC1/2/3/7 sRGB、BC4/5）解码与原文件归档',
+              '智能边缘泛洪连通抠图，完整保留人物眼白与服装内部浅色细节',
+              '整车导出可选 TGA、DDS · RGBA8（无损）或 DDS · DXT5（减小体积，法线贴图保持无损）',
+              '支持跨载具永久复用的「个人素材库」批量导入、文件夹递归扫描与安全回收站恢复'
+            ],
+            en: [
+              'Decodes RGBA8, BGRA8, BGRX8, DXT1/3/5 and 11 DX10 formats (including BC1/2/3/7 sRGB, BC4/5) while archiving original bytes',
+              'Edge-connected flood-fill cutout preserves character eye whites and interior highlights offline',
+              'Export full skins in TGA, lossless DDS · RGBA8, or compact DDS · DXT5 (normal maps stay lossless)',
+              'Persistent cross-vehicle Personal Asset Library with batch folder import and safe restore'
+            ]
+          }
+        }
+      ];
+
+      const templates = [
+        {
+          bg: 'linear-gradient(110deg, #203041 38%, #568890 78%, #F3DE8C 100%)',
+          plate: 'ENDFIELD', plateColor: '#F3DE8C', num: '07',
+          title: { zh: '二次元痛车展车 · Itasha Character Showcase', en: 'Itasha Character Showcase' },
+          desc: {
+            zh: '最大化角色立绘展示净面，自动搭配主侧板斜切衬带、侧裙渐变加速饰带、双平行包边细线与顶面主题中轴带；导入立绘时可一键提取和谐三色。',
+            en: 'Maximizes clean flat armor for character art, paired with an angled hero backdrop slash, gradient skirt speed stripe, twin pinstripe trim and longitudinal roof band.'
+          },
+          mat: { zh: 'semi_gloss (半光展车漆)', en: 'semi_gloss (Showroom Satin)' },
+          hero: { zh: '角色立绘 + 斜切主题衬带', en: 'Hero Art + Angled Backdrop Slash' }
+        },
+        {
+          bg: 'linear-gradient(110deg, #344338 45%, #516455 78%, #E6B44C 100%)',
+          plate: 'UNIT-01', plateColor: '#E6B44C', num: '205',
+          title: { zh: '现代战术识别 · Modern Tactical Identification', en: 'Modern Tactical Identification' },
+          desc: {
+            zh: '低可视度双色装甲分件与主炮哑光深色涂装，在主侧板布置高识别度战术折角箭纹（Chevron），侧裙配置双平行识别线与尾部工程警示斜纹。',
+            en: 'Low-visibility two-tone armor differentiation with matte barrel finish, crisp tactical V-chevron on hero panels, hull twin identification line and rear hazard strip.'
+          },
+          mat: { zh: 'matte (战术消光漆)', en: 'matte (Tactical Flat Finish)' },
+          hero: { zh: '战术折角箭纹 + 主图净面定位', en: 'Tactical V-Chevron + Clean Hero Spot' }
+        },
+        {
+          bg: 'linear-gradient(110deg, #183C48 35%, #69CEB6 72%, #FFAE42 100%)',
+          plate: 'ARCADE', plateColor: '#FFAE42', num: '88',
+          title: { zh: '竞速 / 表演队拉花 · Racing & Aerobatic Team', en: 'Racing & Aerobatic Team' },
+          desc: {
+            zh: '高对比贯穿式竞速渐变长色带、主展示面圆形号码衬底盘与车顶双纵贯竞速条，自动分离主图、队名标牌与双侧正读赛号。',
+            en: 'Full-length racing gradient band, circular hero roundel disc and dual longitudinal roof racing stripes with separated bilateral team plates and numbers.'
+          },
+          mat: { zh: 'gloss (高光清漆)', en: 'gloss (High-Gloss Clearcoat)' },
+          hero: { zh: '圆形号码衬底盘 + 贯穿竞速带', en: 'Circular Roundel Disc + Racing Band' }
+        },
+        {
+          bg: 'linear-gradient(110deg, #1F2B25 45%, #8C6D2E 80%, #D8B35A 100%)',
+          plate: 'ACE-DIV', plateColor: '#D8B35A', num: '01',
+          title: { zh: '王牌镀金典藏 · Ace Gold Heritage', en: 'Ace Gold Heritage' },
+          desc: {
+            zh: '深邃礼宾底漆搭配独立金属 PBR 通道（metal）的镀金五角星徽、侧裙典藏镀金双饰线与车顶同心圆机徽，可在光源旋转下呈现真实金属高光。',
+            en: 'Deep ceremonial base coat paired with metallic PBR gold star insignia, heritage gold twin trim lines and a roof concentric roundel emblem.'
+          },
+          mat: { zh: 'metal (PBR 金属镀金反光)', en: 'metal (Metallic PBR Specular)' },
+          hero: { zh: '金属度镀金星徽 + 顶面同心圆徽', en: 'Metallic Gold Star + Roof Roundel' }
+        },
+        {
+          bg: 'linear-gradient(110deg, #2A2E33 48%, #594920 80%, #F2B830 100%)',
+          plate: 'PROTO-X', plateColor: '#F2B830', num: '09',
+          title: { zh: '重工警示机甲 · Industrial Hazard Mecha', en: 'Industrial Hazard Mecha' },
+          desc: {
+            zh: '重工业深灰装甲底色搭配全长高对比黄黑警示斜纹裙带、主侧板圆角工业镂空装饰框与粗体工程编号，适合近未来机甲与试验车风格。',
+            en: 'Heavy industrial charcoal armor with full-length yellow-black hazard skirt bands, stencil rounded hero frames and bold prototype numbering.'
+          },
+          mat: { zh: 'semi_gloss (工业半光装甲)', en: 'semi_gloss (Industrial Armor)' },
+          hero: { zh: '圆角工业装饰框 + 重工警示斜纹', en: 'Industrial Stencil Frame + Hazard Band' }
+        }
+      ];
+
+      let lang = 'zh';
+      let activeTab = 0;
+      let activeTpl = 0;
+
+      try {
+        const saved = localStorage.getItem('liverystudio_site_lang');
+        if (saved === 'en' || saved === 'zh') lang = saved;
+        else if (!/^zh/i.test(navigator.language || '')) lang = 'en';
+      } catch {}
+
+      function renderTour() {
+        const item = tours[activeTab];
+        document.getElementById('tour-img').src = item.img;
+        document.getElementById('tour-caption').textContent = item.caption[lang];
+        document.getElementById('tour-badge').textContent = item.badge[lang];
+        document.getElementById('tour-h3').textContent = item.h3[lang];
+        document.getElementById('tour-p').textContent = item.p[lang];
+        const ul = document.getElementById('tour-list');
+        ul.innerHTML = '';
+        for (const pt of item.points[lang]) {
+          const li = document.createElement('li');
+          li.textContent = pt;
+          ul.appendChild(li);
+        }
+        document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+          btn.setAttribute('aria-selected', String(idx === activeTab));
+        });
+      }
+
+      function renderTemplate() {
+        const tpl = templates[activeTpl];
+        document.getElementById('tpl-band').style.background = tpl.bg;
+        const plate = document.getElementById('tpl-plate');
+        plate.textContent = tpl.plate;
+        plate.style.color = tpl.plateColor;
+        document.getElementById('tpl-num').textContent = tpl.num;
+        document.getElementById('tpl-title').textContent = tpl.title[lang];
+        document.getElementById('tpl-desc').textContent = tpl.desc[lang];
+        document.getElementById('tpl-mat').textContent = tpl.mat[lang];
+        document.getElementById('tpl-hero').textContent = tpl.hero[lang];
+        document.querySelectorAll('.tpl-btn').forEach((btn, idx) => {
+          btn.setAttribute('aria-selected', String(idx === activeTpl));
+        });
+      }
+
+      function applyLang(next) {
+        lang = next;
+        document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+        document.getElementById('btn-zh').setAttribute('aria-pressed', String(lang === 'zh'));
+        document.getElementById('btn-en').setAttribute('aria-pressed', String(lang === 'en'));
+        document.querySelectorAll('[data-zh]').forEach(el => {
+          el.textContent = el.getAttribute(lang === 'zh' ? 'data-zh' : 'data-en');
+        });
+        renderTour();
+        renderTemplate();
+        try { localStorage.setItem('liverystudio_site_lang', lang); } catch {}
+      }
+
+      document.getElementById('btn-zh').addEventListener('click', () => applyLang('zh'));
+      document.getElementById('btn-en').addEventListener('click', () => applyLang('en'));
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = Number(btn.getAttribute('data-tab'));
+          renderTour();
+        });
+      });
+
+      document.querySelectorAll('.tpl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTpl = Number(btn.getAttribute('data-tpl'));
+          renderTemplate();
+        });
+      });
+
+      document.getElementById('copy-btn').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const text = document.getElementById('quick-cmd').textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = lang === 'zh' ? '已复制 ✓' : 'Copied ✓';
+          setTimeout(() => {
+            btn.textContent = btn.getAttribute(lang === 'zh' ? 'data-zh' : 'data-en');
+          }, 1800);
+        } catch {}
+      });
+
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lightbox-img');
+      const lbTitle = document.getElementById('lightbox-title');
+      document.querySelectorAll('img.zoomable').forEach(img => {
+        img.addEventListener('click', () => {
+          lbImg.src = img.src;
+          lbTitle.textContent = img.closest('.studio-frame')?.querySelector('.frame-bar span')?.textContent || 'LiveryStudio 2.0';
+          lightbox.showModal();
+        });
+      });
+      document.getElementById('lightbox-close').addEventListener('click', () => lightbox.close());
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) lightbox.close();
+      });
+
+      applyLang(lang);
+    })();
+  </script>
+</body>
+</html>

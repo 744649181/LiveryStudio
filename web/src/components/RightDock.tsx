@@ -157,7 +157,7 @@ export const RightDock: React.FC = () => {
               )
             ) : (node.kind === 'decal' || node.kind === 'tile') && node.asset_id ? (
               <img
-                src={engineUrl(`/api/texture/asset/${node.asset_id}`)}
+                src={engineUrl(`/api/texture/asset/${node.asset_id}?sha=${project.assets[node.asset_id]?.sha256 || '0'}&thumb=1`)}
                 alt=""
                 className="w-full h-full object-contain"
               />

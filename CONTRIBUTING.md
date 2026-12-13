@@ -18,8 +18,8 @@
 | --- | --- |
 | 启动和窗口生命周期 | `python -X utf8 tools/test_studio_start.py`。另用解压后的 EXE 复测首次启动、重复启动及关窗后重开。 |
 | 前端 | `pnpm --dir web run build`。安装 Playwright 并使 Node 可解析该模块后，用 Edge 运行 `node tools/test_workbench_ui.cjs "<工作台 EXE 路径>"`。 |
-| 接口、工程、烘焙 | 构建前端后运行 `python -X utf8 tools/test_engine_server_e2e.py` 和 `python -X utf8 tools/test_v3_engine.py`。GPU 测试要求可用的图形环境。 |
-| 模型和设置 | `python -X utf8 tools/test_studio_model.py` 与 `python -X utf8 tools/test_studio_preferences.py`。使用本机模拟服务和临时目录。 |
+| 接口、工程、DDS、烘焙 | 构建前端后运行 `python -X utf8 tools/test_engine_server_e2e.py`、`python -X utf8 tools/test_v3_engine.py` 和 `python -X utf8 tools/test_dds.py`。GPU 测试要求可用的图形环境。 |
+| 模型、自主创作和设置 | `python -X utf8 tools/test_studio_model.py`、`python -X utf8 tools/test_studio_autodesign.py` 与 `python -X utf8 tools/test_studio_preferences.py`。使用本机模拟服务和临时目录。 |
 | 打包 | `python -X utf8 tools/test_portable.py "<Win64 ZIP 路径>"`。在有交互桌面的 PowerShell 7.4 或更新版本运行 `pwsh -NoProfile -File tools/test_desktop_start.ps1 -Exe "<工作台 EXE 路径>"`。 |
 
 ## 文件与授权

@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Languages } from 'lucide-react';
-import { api } from './api/client';
+import { api, isImageFile } from './api/client';
 import { diagnostic, msg, translations, type LanguagePreference } from './i18n';
 import { LeftDock } from './components/LeftDock';
 import { RightDock } from './components/RightDock';
@@ -127,23 +127,14 @@ export const App: React.FC = () => {
     e.preventDefault();
     setDraggingFile(false);
     if (!state.ready || busy || state.fileBusy || document.querySelector('dialog[open]')) return;
-    const files = Array.from(e.dataTransfer.files).filter((f) =>
-      /\.(png|webp|jpe?g|tga|bmp)$/i.test(f.name)
-    );
+    const files = Array.from(e.dataTransfer.files).filter(isImageFile);
     if (!files.length) return;
 
     state.setBusy(true);
     let imported = 0;
     for (const file of files) {
       try {
-        const buf = await file.arrayBuffer();
-        const bytes = new Uint8Array(buf);
-        let binary = '';
-        for (let i = 0; i < bytes.length; i += 8192) {
-          binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-        }
-        const b64 = btoa(binary);
-        const res = await api.uploadAssetBase64(file.name, b64);
+        const res = await api.uploadAsset(file);
         state.mergeImportedAssets(res.project);
         imported++;
         if (files.length === 1) {

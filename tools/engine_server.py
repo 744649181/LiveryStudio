@@ -29,6 +29,7 @@ import numpy as np
 from PIL import Image
 
 import agent_regions
+from dds_texture import open_texture, save_dds, texture_size
 import delivery_v3
 from extract_white_model import backend_command, detect_game, is_game
 import gpu_baker
@@ -38,6 +39,7 @@ import ops_v3
 import parametric_art
 import placement_score
 import project_v3
+import studio_autodesign
 import studio_image_gen
 import studio_model
 from studio_version import VERSION
@@ -115,6 +117,8 @@ class EngineState:
         self.proposal_records: dict[str, dict[str, Any]] = {}
         self.proposal_requests: dict[str, tuple[str, str]] = {}
         self.model_request_in_flight = False
+        self.design_job: dict[str, str] | None = None
+        self.design_proof: str | None = None
         self.version = 0
 
         if initial_project:
@@ -167,6 +171,7 @@ class EngineState:
                 "vehicle": self.project.get("vehicle"),
                 "name": self.project.get("name"),
                 "bake_res": self.project.get("bake_resolution"),
+                "texture_format": self.project.get("texture_format", "tga"),
                 "groups": self.project.get("groups"),
                 "nodes": self.project.get("nodes"),
                 "scope": self.live_draft if self.live_draft is not None else self.live_scope,
@@ -178,6 +183,7 @@ class EngineState:
             self.pending_proposal.update(status="stale", message="当前工程或选区已变化，旧提议自动失效。")
             self.last_proposal = self.pending_proposal
             self.pending_proposal = None
+            self.design_proof = None
             return True
         return False
 
@@ -261,14 +267,60 @@ class EngineState:
                 self.blocks_gzip_cache = gzip.compress(ids.tobytes(), compresslevel=5)
             return self.blocks_gzip_cache
 
+    def _stage_proposal(self, revision, reason, ops, preview, touched, members):
+        pid = uuid.uuid4().hex
+        rec = {"id": pid, "status": "pending", "reason": reason, "expected_revision": revision,
+               "operations": ops, "preview_project": preview, "touched_nodes": touched,
+               "highlight_members": members}
+        self.proposal_records[pid] = self.pending_proposal = rec
+        return rec
+
+    def _check_model_request(self, expected_revision):
+        self._expire_stale_proposal()
+        revision = self.revision()
+        if expected_revision is not None and expected_revision != revision:
+            raise ValueError("工程或选区已变化，请重新发送要求。")
+        if self.pending_proposal or self.model_request_in_flight:
+            raise ValueError("已有提案正在生成或等待确认，请先处理当前提案。")
+        return revision
+
+    def request_design(self, body):
+        with self.lock:
+            revision = self._check_model_request(body.get("expected_revision"))
+            if body.get("expected_revision") != revision:
+                raise ValueError("请从当前工程发起自主创作。")
+            scope = self.live_draft if self.live_draft is not None else self.live_scope
+            snapshot = dict(project=copy.deepcopy(self.project), model=self.model, bundle_dir=self.bundle_dir,
+                            gpu=self.gpu, scope=copy.deepcopy(scope), view=self.live_view, language=get_language())
+            self.design_job = {"id": uuid.uuid4().hex, "phase": "observe"}
+            self.model_request_in_flight = True
+
+        def checkpoint(phase):
+            with self.lock:
+                if self.design_job["phase"] == "cancelled":
+                    raise ValueError("已停止自主创作，未应用草稿。")
+                if self.revision() != revision or self.pending_proposal:
+                    raise ValueError("工程或选区已变化，已停止自主创作。")
+                self.design_job["phase"] = phase
+
+        try:
+            preview, reason, report, proof = studio_autodesign.design(body, **snapshot, checkpoint=checkpoint)
+            with self.lock:
+                checkpoint("ready")
+                folder = preview["nodes"][-1]
+                ops = [{"op": "add_node", "id": n["id"], "kind": n["kind"]} for n in folder["children"]]
+                rec = self._stage_proposal(revision, reason, ops, preview, [folder["id"]], [])
+                rec["design"] = report
+                self.design_proof = proof
+                return {"proposal": rec}
+        finally:
+            with self.lock:
+                self.design_job = None
+                self.model_request_in_flight = False
+
     def request_model_proposal(self, prompt: str, expected_revision: str | None) -> dict[str, Any]:
         with self.lock:
-            self._expire_stale_proposal()
-            revision = self.revision()
-            if expected_revision is not None and expected_revision != revision:
-                raise ValueError("工程或选区已变化，请重新发送要求。")
-            if self.pending_proposal or self.model_request_in_flight:
-                raise ValueError("已有提案正在生成或等待确认，请先处理当前提案。")
+            revision = self._check_model_request(expected_revision)
             project = self.project
             view = self.live_view
             if view not in VIEWS:
@@ -360,7 +412,7 @@ class EngineState:
                     return self.proposal_records[prev_pid]
                 if params.get("expected_revision") != self.revision():
                     raise ValueError("窗口工程或选区已变化，请重新读取 live_selection")
-                if self.pending_proposal:
+                if self.pending_proposal or self.design_job:
                     raise ValueError("当前窗口已有待确认提议，请等待用户确认或拒绝")
 
                 if action == "propose":
@@ -388,27 +440,16 @@ class EngineState:
                 preview_proj, touched = ops_v3.apply_v3_operations(
                     self.project, ops, self.model, bundle_dir=self.bundle_dir
                 )
-                pid = uuid.uuid4().hex
-                rec = {
-                    "id": pid,
-                    "status": "pending",
-                    "reason": str(params.get("reason", "")),
-                    "expected_revision": params["expected_revision"],
-                    "operations": ops,
-                    "preview_project": preview_proj,
-                    "touched_nodes": touched,
-                    "highlight_members": members,
-                }
-                self.proposal_records[pid] = rec
-                self.pending_proposal = rec
+                rec = self._stage_proposal(params["expected_revision"], str(params.get("reason", "")),
+                                           ops, preview_proj, touched, members)
                 if req_id:
-                    self.proposal_requests[req_id] = (fp, pid)
+                    self.proposal_requests[req_id] = (fp, rec["id"])
                 return {k: v for k, v in rec.items() if k != "preview_project"}
 
             raise ValueError(f"未知的实时动作：{action}")
 
 
-_IMAGE_EXTS = {".png", ".webp", ".jpg", ".jpeg", ".tga", ".bmp"}
+_IMAGE_EXTS = (".png", ".webp", ".jpg", ".jpeg", ".tga", ".bmp", ".dds")
 
 
 def _list_personal_assets(*, removed: bool = False) -> tuple[str, list[dict[str, Any]]]:
@@ -428,8 +469,7 @@ def _list_personal_assets(*, removed: bool = False) -> tuple[str, list[dict[str,
         stem_lower = path.stem.lower()
         is_tile = path.stem.startswith("底纹") or "tile" in stem_lower or "pattern" in stem_lower
         try:
-            with Image.open(path) as img:
-                w, h = img.size
+            w, h = texture_size(path)
         except (OSError, ValueError, Image.DecompressionBombError):
             continue
         items.append({
@@ -457,6 +497,10 @@ def _copy_to_personal_library(src_file: Path, *, category: str = "", preferred_n
     suffix = Path(raw_name).suffix or src_file.suffix or ".png"
     if suffix.lower() not in _IMAGE_EXTS:
         raise ValueError(tr("请选择图片文件。", "Choose an image file."))
+    if suffix.lower() == ".dds":
+        if src_file.suffix.lower() != ".dds":
+            raise ValueError(tr("请选择 DDS 贴图。", "Choose a DDS texture."))
+        texture_size(src_file)
     clean_name = project_v3.sanitize_filename(Path(raw_name).stem, "asset") + suffix
     dest = dest_dir / clean_name
     if src_file.resolve().is_relative_to(pdir):
@@ -565,7 +609,8 @@ def _run_native_dialog(kind: str, params: dict[str, Any]) -> str | list[str] | N
                 chosen: Any = filedialog.askdirectory(parent=root, title=title, initialdir=init_dir)
                 result.put(chosen or None)
             elif kind == "open_many":
-                ftypes = [(t[0], t[1]) for t in params.get("filetypes", [("图像素材", "*.png *.webp *.jpg *.jpeg *.tga *.bmp")])]
+                patterns = " ".join("*" + ext for ext in _IMAGE_EXTS)
+                ftypes = [(t[0], t[1]) for t in params.get("filetypes", [("图像素材", patterns)])]
                 chosen = filedialog.askopenfilenames(parent=root, title=title, initialdir=init_dir, filetypes=ftypes)
                 result.put(list(chosen) if chosen else [])
             elif kind == "save":
@@ -598,10 +643,12 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
         "/api/agent/settings",
         "/api/agent/test",
         "/api/agent/propose",
+        "/api/agent/design",
+        "/api/agent/design/cancel",
         "/api/image_gen/settings",
         "/api/image_gen/generate",
     }
-    local_routes = model_routes | {"/api/live/respond"}
+    local_routes = model_routes | {"/api/live/respond", "/api/asset/export_dds"}
 
     class WorkbenchHandler(BaseHTTPRequestHandler):
         timeout = 5  # Bound idle browser preconnections when the window closes.
@@ -657,7 +704,8 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
             self.send_header("Content-Type", content_type)
             if gzipped:
                 self.send_header("Content-Encoding", "gzip")
-            self.send_header("Cache-Control", "no-cache")
+            if urlparse(self.path).path not in local_routes:
+                self.send_header("Cache-Control", "no-cache")
             if extra_headers:
                 for k, v in extra_headers.items():
                     self.send_header(k, v)
@@ -686,6 +734,17 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
             query = parse_qs(parsed.query)
 
             try:
+                if route == "/api/agent/design":
+                    if not self._trusted_studio_request():
+                        return self._send_json({"error": "请从本机工作台查看创作状态。"}, status=403)
+                    with state.lock:
+                        if "proposal_id" in query:
+                            state._expire_stale_proposal()
+                            if (not state.pending_proposal or state.pending_proposal["id"] != query["proposal_id"][0]
+                                    or not state.design_proof):
+                                return self._send_json({"error": "校样已过期。"}, status=404)
+                            return self._send_bytes(base64.b64decode(state.design_proof), "image/png")
+                        return self._send_json({"job": state.design_job})
                 if route == "/api/agent/settings":
                     if not self._trusted_studio_request():
                         return self._send_json({"error": "请从本机工作台读取模型设置。"}, status=403)
@@ -787,7 +846,7 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                         nsrc = gpu_baker._find_normal_map_source(v, part)
                         if nsrc is None:
                             return self._send_json({"error": "no normal map"}, status=404)
-                        with Image.open(nsrc[0]) as img:
+                        with open_texture(nsrc[0]) as img:
                             buf = io.BytesIO()
                             img.convert("RGBA").save(buf, format="PNG")
                     return self._send_bytes(buf.getvalue(), "image/png")
@@ -806,6 +865,9 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                     asset_id = route.rsplit("/", 1)[-1]
                     with state.lock:
                         img = project_v3.resolve_asset_image(state.project, asset_id, state.bundle_dir)
+                        if query.get("thumb") == ["1"]:
+                            img = img.copy()
+                            img.thumbnail((144, 144))
                         buf = io.BytesIO()
                         img.save(buf, format="PNG")
                     return self._send_bytes(buf.getvalue(), "image/png")
@@ -829,7 +891,9 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                     if target.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
                         ctype, _ = mimetypes.guess_type(str(target))
                         return self._send_bytes(target.read_bytes(), ctype or "image/png")
-                    with Image.open(target) as img:
+                    with open_texture(target) as img:
+                        if query.get("thumb") == ["1"]:
+                            img.thumbnail((144, 144))
                         buf = io.BytesIO()
                         img.convert("RGBA").save(buf, format="PNG")
                     return self._send_bytes(buf.getvalue(), "image/png")
@@ -886,7 +950,16 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                         return self._send_json({"error": "需要 JSON 请求。"}, status=415)
                     if int(self.headers.get("Content-Length", 0)) > 65536:
                         return self._send_json({"error": "请求内容过长。"}, status=413)
-                body = self._read_json()
+                binary_upload = route == "/api/asset/upload" and self.headers.get_content_type() == "application/octet-stream"
+                if binary_upload:
+                    if not self._trusted_studio_request():
+                        return self._send_json({"error": "请从本机工作台发起请求。"}, status=403)
+                    length = int(self.headers.get("Content-Length", 0))
+                    if not 0 < length <= 512 * 1024**2:
+                        return self._send_json({"error": tr("图片为空或超过 512 MB。", "Empty image or file larger than 512 MB.")}, status=413)
+                    body = {"name": parse_qs(parsed.query).get("name", ["upload.png"])[0]}
+                else:
+                    body = self._read_json()
 
                 if route == "/api/agent/settings":
                     return self._send_json(studio_model.save_settings(body))
@@ -894,6 +967,14 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                     return self._send_json(studio_model.test_connection(body))
                 if route == "/api/agent/propose":
                     return self._send_json(state.request_model_proposal(body.get("prompt", ""), body.get("expected_revision")))
+                if route == "/api/agent/design":
+                    return self._send_json(state.request_design(body))
+                if route == "/api/agent/design/cancel":
+                    with state.lock:
+                        if not state.design_job or state.design_job["id"] != body.get("id"):
+                            return self._send_json({"error": "任务已结束。"}, status=409)
+                        state.design_job["phase"] = "cancelled"
+                        return self._send_json({"ok": True})
                 if route == "/api/image_gen/settings":
                     return self._send_json(studio_image_gen.save_image_settings(body))
                 if route == "/api/image_gen/generate":
@@ -1029,6 +1110,9 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                             attr = "live_" + key
                             if getattr(state, attr) != value:
                                 setattr(state, attr, value)
+                                # Orbiting a whole-vehicle preview does not edit its design or selection.
+                                if key in ("view", "camera") and (state.design_job or (state.pending_proposal or {}).get("design")):
+                                    continue
                                 changed = True
                         if changed:
                             state.version += 1
@@ -1096,10 +1180,10 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                         return self._send_json({"zip_path": str(out_zip)})
 
                 if route == "/api/asset/import_path":
-                    file_path = body["path"]
                     with state.lock:
                         aid = project_v3.register_asset_file(
-                            state.project, file_path, bundle_dir=state.bundle_dir, copy_to_bundle=state.bundle_dir is not None
+                            state.project, body["path"], bundle_dir=state.bundle_dir,
+                            copy_to_bundle=state.bundle_dir is not None, allow_missing=False,
                         )
                         state.version += 1
                         return self._send_json({
@@ -1109,20 +1193,15 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                         })
 
                 if route == "/api/asset/upload":
-                    # Drag-and-drop image bytes base64 upload directly from Browser/Tauri
-                    filename = project_v3.sanitize_filename(body.get("name", "upload.png"), "upload.png")
-                    if not Path(filename).suffix:
-                        filename += ".png"
-                    raw_bytes = base64.b64decode(body["data_base64"])
-                    staging_dir = state.bundle_dir / "assets" if state.bundle_dir else ROOT / "work/uploaded_assets"
-                    staging_dir.mkdir(parents=True, exist_ok=True)
-                    digest = hashlib.sha256(raw_bytes).hexdigest()[:12]
-                    saved_file = staging_dir / f"{digest}_{filename}"
-                    saved_file.write_bytes(raw_bytes)
+                    # Stream browser files as bytes. Older clients send base64 JSON.
+                    name = Path(str(body.get("name") or "upload.png"))
+                    suffix = name.suffix or ".png"
+                    if suffix.lower() not in _IMAGE_EXTS:
+                        raise ValueError(tr("请选择图片文件。", "Choose an image file."))
+                    filename = project_v3.sanitize_filename(name.stem, "upload") + suffix
+                    raw_bytes = self.rfile.read(length) if binary_upload else base64.b64decode(body["data_base64"], validate=True)
                     with state.lock:
-                        aid = project_v3.register_asset_file(
-                            state.project, saved_file, bundle_dir=state.bundle_dir, copy_to_bundle=state.bundle_dir is not None
-                        )
+                        aid = project_v3.register_asset_bytes(state.project, raw_bytes, filename, bundle_dir=state.bundle_dir)
                         state.version += 1
                         return self._send_json({
                             "asset": state.project["assets"][aid],
@@ -1151,11 +1230,17 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                             rec = state.project["assets"].get(aid)
                             if not rec:
                                 raise ValueError("找不到指定工程素材。")
-                            img = project_v3.resolve_asset_image(state.project, aid, state.bundle_dir)
-                            with tempfile.TemporaryDirectory() as td:
-                                tmp_png = Path(td) / (Path(rec["name"]).stem + ".png")
-                                img.save(tmp_png, format="PNG")
-                                _copy_to_personal_library(tmp_png, category=category, preferred_name=tmp_png.name)
+                            if Path(rec["name"]).suffix.lower() == ".dds":
+                                source = next(project_v3.asset_files(rec, state.bundle_dir), None)
+                                if source is None:
+                                    raise ValueError(tr("请先重新链接丢失的素材。", "Relink the missing asset first."))
+                                _copy_to_personal_library(source, category=category, preferred_name=rec["name"])
+                            else:
+                                img = project_v3.resolve_asset_image(state.project, aid, state.bundle_dir)
+                                with tempfile.TemporaryDirectory() as td:
+                                    tmp_png = Path(td) / (Path(rec["name"]).stem + ".png")
+                                    img.save(tmp_png, format="PNG")
+                                    _copy_to_personal_library(tmp_png, category=category, preferred_name=tmp_png.name)
                         elif body.get("paths"):
                             for fp in body["paths"]:
                                 p = Path(str(fp))
@@ -1184,10 +1269,8 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                         if body.get("confirm") is not True or body.get("path") != str(target):
                             raise ValueError(tr("请确认回收文件的完整路径。", "Confirm the exact file path first."))
                         with state.lock:
-                            bases = tuple(b for b in (state.bundle_dir, ROOT) if b)
                             for rec in state.project.get("assets", {}).values():
-                                current = project_v3._resolve_candidate_file(rec.get("bundle_path"), bases)
-                                current = current or project_v3._resolve_candidate_file(rec.get("source_path"), bases)
+                                current = next(project_v3.asset_files(rec, state.bundle_dir), None)
                                 if target == current:
                                     raise ValueError(tr("当前工程仍在使用此文件，请先另存工程或重新链接素材。",
                                                         "The project still uses this file. Save As or relink the asset first."))
@@ -1205,44 +1288,22 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                     palette = studio_image_gen.extract_harmony_palette(img, count=5)
                     return self._send_json({"palette": palette})
 
-                if route == "/api/asset/refine_preview":
+                if route in ("/api/asset/refine_preview", "/api/asset/refine_apply", "/api/asset/export_dds"):
                     aid = str(body["asset_id"])
-                    with state.lock:
-                        src_img = project_v3.resolve_asset_image(state.project, aid, state.bundle_dir)
-                    # Cap preview resolution for instant slider responsiveness
-                    work = src_img.copy()
-                    work.thumbnail((768, 768), Image.Resampling.LANCZOS)
-                    refined, palette = studio_image_gen.refine_asset_image(
-                        work,
-                        remove_bg=bool(body.get("remove_bg", False)),
-                        bg_tolerance=float(body.get("bg_tolerance", 28)),
-                        bg_feather=float(body.get("bg_feather", 1.2)),
-                        bg_mode=str(body.get("bg_mode") or "auto"),
-                        bg_color=body.get("bg_color"),
-                        auto_trim=bool(body.get("auto_trim", False)),
-                        outline_width=int(body.get("outline_width", 0)),
-                        outline_color=str(body.get("outline_color") or "#FFFFFF"),
-                    )
-                    buf = io.BytesIO()
-                    refined.save(buf, format="PNG")
-                    return self._send_json({
-                        "preview_b64": base64.b64encode(buf.getvalue()).decode("ascii"),
-                        "width": refined.width,
-                        "height": refined.height,
-                        "palette": palette,
-                    })
-
-                if route == "/api/asset/refine_apply":
-                    aid = str(body["asset_id"])
-                    replace_existing = bool(body.get("replace", False))
-                    save_personal = bool(body.get("save_to_personal", False))
                     with state.lock:
                         rec = state.project["assets"].get(aid)
                         if not rec:
                             raise ValueError("找不到指定工程素材。")
                         src_img = project_v3.resolve_asset_image(state.project, aid, state.bundle_dir)
+                        if rec.get("missing"):
+                            raise ValueError(tr("请先重新链接丢失的素材。", "Relink the missing asset first."))
+                        if route == "/api/asset/refine_preview" and max(src_img.size) > 768:
+                            scale = 768 / max(src_img.size)
+                            size = tuple(max(1, round(n * scale)) for n in src_img.size)
+                            src_img = gpu_baker._resize_channels_independent(src_img, size, Image.Resampling.LANCZOS)
                         refined, palette = studio_image_gen.refine_asset_image(
                             src_img,
+                            alpha_mode=body.get("alpha_mode", "keep"),
                             remove_bg=bool(body.get("remove_bg", False)),
                             bg_tolerance=float(body.get("bg_tolerance", 28)),
                             bg_feather=float(body.get("bg_feather", 1.2)),
@@ -1252,20 +1313,41 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                             outline_width=int(body.get("outline_width", 0)),
                             outline_color=str(body.get("outline_color") or "#FFFFFF"),
                         )
-                        staging_dir = state.bundle_dir / "assets" if state.bundle_dir else ROOT / "work/uploaded_assets"
-                        staging_dir.mkdir(parents=True, exist_ok=True)
+                        if route == "/api/asset/refine_preview":
+                            if body.get("channel") == "rgb":
+                                refined = refined.convert("RGB")
+                            elif body.get("channel") == "alpha":
+                                refined = refined.getchannel("A")
+                            buf = io.BytesIO()
+                            refined.save(buf, format="PNG")
+                            return self._send_json({
+                                "preview_b64": base64.b64encode(buf.getvalue()).decode("ascii"),
+                                "width": refined.width, "height": refined.height, "palette": palette,
+                            })
+                        if route == "/api/asset/export_dds":
+                            dest = Path(body["destination"]).resolve()
+                            if dest.suffix.lower() != ".dds" or not dest.parent.is_dir():
+                                raise ValueError(tr("请选择有效的 .dds 保存位置。", "Choose a valid .dds destination."))
+                            if any(dest in project_v3.asset_files(a, state.bundle_dir) for a in state.project["assets"].values()):
+                                raise ValueError(tr("请另选文件名，避免覆盖工程素材。", "Choose a different name to preserve the source asset."))
+                            with tempfile.TemporaryDirectory(dir=dest.parent) as td:
+                                staged = Path(td) / "texture.dds"
+                                save_dds(refined, staged)
+                                os.replace(staged, dest)
+                            return self._send_json({"path": str(dest), "width": refined.width, "height": refined.height})
+
                         stem = project_v3.sanitize_filename(Path(rec["name"]).stem, "refined")
-                        out_file = staging_dir / f"{uuid.uuid4().hex[:8]}_{stem}_refined.png"
-                        refined.save(out_file, format="PNG")
-                        if replace_existing:
-                            new_rec = project_v3.relink_asset(state.project, aid, out_file, bundle_dir=state.bundle_dir)
-                        else:
-                            new_aid = project_v3.register_asset_file(
-                                state.project, out_file, bundle_dir=state.bundle_dir, copy_to_bundle=state.bundle_dir is not None
-                            )
-                            new_rec = state.project["assets"][new_aid]
-                        if save_personal:
-                            _copy_to_personal_library(out_file, category="精修素材", preferred_name=f"{stem}_精修.png")
+                        suffix = ".dds" if Path(rec["name"]).suffix.lower() == ".dds" else ".png"
+                        buf = io.BytesIO()
+                        refined.save(buf, format=suffix[1:].upper())
+                        new_aid = project_v3.register_asset_bytes(
+                            state.project, buf.getvalue(), f"{stem}_refined{suffix}",
+                            bundle_dir=state.bundle_dir, replace_id=aid if body.get("replace") else None,
+                        )
+                        new_rec = state.project["assets"][new_aid]
+                        if body.get("save_to_personal"):
+                            out_file = next(project_v3.asset_files(new_rec, state.bundle_dir))
+                            _copy_to_personal_library(out_file, category="精修素材", preferred_name=f"{stem}_精修{suffix}")
                         state.version += 1
                         pdir, pitems = _list_personal_assets()
                         return self._send_json({
@@ -1506,11 +1588,13 @@ def make_handler(state: EngineState, web_dist: Path | None, desktop=None):
                             raise ValueError("该提议已不存在或已过期")
                         if decision == "accept":
                             state.project = state.pending_proposal["preview_project"]
+                            state.proof_overlays.clear()
                             state.pending_proposal.update(status="applied", message="已接受并应用 Agent 批次提议")
                         else:
                             state.pending_proposal.update(status="rejected", message="用户已拒绝 Agent 提议")
                         state.last_proposal = state.pending_proposal
                         state.pending_proposal = None
+                        state.design_proof = None
                         state.version += 1
                         return self._send_json({
                             "project": state.project,

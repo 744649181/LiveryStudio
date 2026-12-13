@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Check,
+  Download,
   ImagePlus,
   LoaderCircle,
   Palette,
@@ -9,7 +10,7 @@ import {
   Sparkles,
   Wand2,
 } from 'lucide-react';
-import { api, engineUrl } from '../api/client';
+import { api, engineUrl, imagePatterns } from '../api/client';
 import { diagnostic, msg, translations } from '../i18n';
 import { useWorkbenchStore } from '../store/useWorkbenchStore';
 import type { ImageGenSettings } from '../types';
@@ -76,12 +77,16 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
   const [refineAssetId, setRefineAssetId] = useState<string>(
     initialAssetId || state.selectedAssetId || projectAssets[0]?.id || ''
   );
-  const [removeBg, setRemoveBg] = useState(true);
+  const refineAsset = state.project?.assets[refineAssetId];
+  const isDds = /\.dds$/i.test(refineAsset?.name || '');
+  const [channel, setChannel] = useState('RGBA');
+  const [alphaMode, setAlphaMode] = useState<'keep' | 'opaque' | 'invert'>('keep');
+  const [removeBg, setRemoveBg] = useState(!isDds);
   const [bgMode, setBgMode] = useState<'auto' | 'white' | 'black' | 'custom'>('auto');
   const [bgColor, setBgColor] = useState('#FFFFFF');
   const [bgTolerance, setBgTolerance] = useState(28);
   const [bgFeather, setBgFeather] = useState(1.2);
-  const [autoTrim, setAutoTrim] = useState(true);
+  const [autoTrim, setAutoTrim] = useState(!isDds);
   const [outlineWidth, setOutlineWidth] = useState(0);
   const [outlineColor, setOutlineColor] = useState('#FFFFFF');
   const [refineSavePersonal, setRefineSavePersonal] = useState(true);
@@ -89,6 +94,24 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
   const [previewPalette, setPreviewPalette] = useState<string[]>([]);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [applyingRefine, setApplyingRefine] = useState(false);
+  const refineOptions = {
+    alpha_mode: alphaMode,
+    asset_id: refineAssetId, remove_bg: removeBg, bg_tolerance: bgTolerance, bg_feather: bgFeather,
+    bg_mode: bgMode, bg_color: bgColor, auto_trim: autoTrim, outline_width: outlineWidth, outline_color: outlineColor,
+  };
+
+  const selectForRefine = (id: string, name: string) => {
+    const dds = /\.dds$/i.test(name);
+    setChannel('RGBA');
+    setAlphaMode('keep');
+    if (dds || isDds) {
+      setRemoveBg(!dds);
+      setAutoTrim(!dds);
+      setOutlineWidth(0);
+    }
+    if (id !== refineAssetId) setPreviewB64(null);
+    setRefineAssetId(id);
+  };
 
   useEffect(() => {
     api
@@ -114,17 +137,7 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
       setPreviewLoading(true);
       setError('');
       try {
-        const res = await api.refineAssetPreview({
-          asset_id: refineAssetId,
-          remove_bg: removeBg,
-          bg_tolerance: bgTolerance,
-          bg_feather: bgFeather,
-          bg_mode: bgMode,
-          bg_color: bgColor,
-          auto_trim: autoTrim,
-          outline_width: outlineWidth,
-          outline_color: outlineColor,
-        });
+        const res = await api.refineAssetPreview({ ...refineOptions, channel: channel.toLowerCase() });
         if (alive) {
           setPreviewB64(res.preview_b64);
           setPreviewPalette(res.palette || []);
@@ -139,7 +152,7 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [tab, refineAssetId, removeBg, bgMode, bgColor, bgTolerance, bgFeather, autoTrim, outlineWidth, outlineColor]);
+  }, [tab, refineAssetId, refineAsset?.sha256, channel, alphaMode, removeBg, bgMode, bgColor, bgTolerance, bgFeather, autoTrim, outlineWidth, outlineColor]);
 
   const handleSaveImageSettings = async () => {
     setSavingCfg(true);
@@ -187,7 +200,7 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
         statusMessage: msg('AI 立绘「{0}」已生成并入库。', res.asset.name),
       });
       setGeneratedAsset({ ...res.asset, palette: res.palette });
-      setRefineAssetId(res.asset.id);
+      selectForRefine(res.asset.id, res.asset.name);
       setNotice(t('生成完成！可直接放置到车模、继续精修，或一键套用主题涂装模板。'));
     } catch (err) {
       setError((err as Error).message);
@@ -199,35 +212,40 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
   const handleImportForRefine = async () => {
     const dlg = await api.nativeDialog('open', {
       title: t('选择要抠图/精修的图片'),
-      filetypes: [[t('图像素材'), '*.png *.webp *.jpg *.jpeg *.tga *.bmp']],
+      filetypes: [[t('图像素材'), imagePatterns]],
     });
     if (!dlg.path) return;
     try {
       const res = await api.importAssetPath(dlg.path);
       useWorkbenchStore.getState().mergeImportedAssets(res.project);
       useWorkbenchStore.setState({ selectedAssetId: res.asset.id });
-      setRefineAssetId(res.asset.id);
+      selectForRefine(res.asset.id, res.asset.name);
     } catch (err) {
       setError((err as Error).message);
     }
   };
 
-  const handleApplyRefine = async (replace: boolean) => {
-    if (!refineAssetId || applyingRefine) return;
+  const handleApplyRefine = async (action: 'new' | 'replace' | 'dds') => {
+    if (!refineAsset || applyingRefine) return;
     setApplyingRefine(true);
     setError('');
     setNotice('');
     try {
+      if (action === 'dds') {
+        const dlg = await api.nativeDialog('save', {
+          title: t('导出精修结果为 DDS'),
+          initial_file: refineAsset.name.replace(/\.[^.]+$/, '') + '_edited.dds',
+          default_ext: '.dds',
+          filetypes: [['DDS (RGBA8)', '*.dds']],
+        });
+        if (!dlg.path) return;
+        const saved = await api.exportAssetDds(refineOptions, dlg.path);
+        setNotice(t('已导出 DDS（{0}×{1}）至 {2}', saved.width, saved.height, saved.path));
+        return;
+      }
+      const replace = action === 'replace';
       const res = await api.refineAssetApply({
-        asset_id: refineAssetId,
-        remove_bg: removeBg,
-        bg_tolerance: bgTolerance,
-        bg_feather: bgFeather,
-        bg_mode: bgMode,
-        bg_color: bgColor,
-        auto_trim: autoTrim,
-        outline_width: outlineWidth,
-        outline_color: outlineColor,
+        ...refineOptions,
         replace,
         save_to_personal: refineSavePersonal,
       });
@@ -240,7 +258,7 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
         selectedAssetId: res.asset.id,
         statusMessage: msg('素材「{0}」已完成精修并保存。', res.asset.name),
       });
-      setRefineAssetId(res.asset.id);
+      selectForRefine(res.asset.id, res.asset.name);
       setNotice(t('精修已保存至工程素材箱！'));
     } catch (err) {
       setError((err as Error).message);
@@ -584,7 +602,7 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
             <select
               aria-label={t('选择要精修的素材')}
               value={refineAssetId}
-              onChange={(e) => setRefineAssetId(e.target.value)}
+              onChange={(e) => selectForRefine(e.target.value, state.project?.assets[e.target.value]?.name || '')}
               className={`${field} flex-1`}
             >
               <option value="">{t('请选择工程素材，或点击右侧导入新图…')}</option>
@@ -630,6 +648,15 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
                 )}
               </div>
 
+              <button
+                type="button"
+                className={secondaryButton + ' w-full justify-center'}
+                disabled={!refineAsset || refineAsset.missing || applyingRefine}
+                title={t('按原图分辨率处理并另存无损 RGBA8 贴图，保留 Alpha 通道。')}
+                onClick={() => handleApplyRefine('dds')}
+              >
+                <Download className="size-3.5 text-[#a4dfcf]" /> {t('导出 DDS…')}
+              </button>
               {previewPalette.length > 0 && (
                 <div className="rounded-md border border-[#343b3c] bg-[#181c1d] p-2 space-y-1.5">
                   <div className="flex items-center gap-1 text-[10px] text-[#b4c2bd]">
@@ -653,6 +680,28 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
 
             {/* Controls */}
             <div className="space-y-3 rounded-lg border border-[#343b3c] bg-[#1a1e1f] p-3">
+              {isDds && (
+                <div className="space-y-2 border-b border-[#343b3c] pb-3">
+                  <div className="flex items-center gap-3" role="group" aria-label={t('预览通道')}>
+                    <span>{t('预览通道')}</span>
+                    {['RGBA', 'RGB', 'Alpha'].map(label => (
+                      <button type="button" key={label} aria-pressed={channel === label}
+                        className="flex-1 rounded border border-[#434b48] py-1.5 text-[#c0cac6] hover:bg-[#333c38] aria-pressed:border-[#80b7a9] aria-pressed:bg-[#2d423e] aria-pressed:text-[#a4dfcf]"
+                        onClick={() => setChannel(label)}>{label}</button>
+                    ))}
+                  </div>
+                  <label className="flex items-center gap-3">
+                    {t('透明通道')}
+                    <select className={field + ' flex-1'} value={alphaMode}
+                      onChange={e => setAlphaMode(e.target.value as typeof alphaMode)}>
+                      <option value="keep">{t('保留原始 Alpha')}</option>
+                      <option value="invert">{t('反转 Alpha')}</option>
+                      <option value="opaque">{t('全部设为不透明')}</option>
+                    </select>
+                  </label>
+                  <p className="text-[11px] text-[#a6b1ac]">{t('仅编辑最高分辨率图像。精修结果保存为无损 DDS，预览通道不影响输出。')}</p>
+                </div>
+              )}
               <div className="space-y-2">
                 <label className="flex items-center gap-2 font-medium text-[#e4ece8]">
                   <input type="checkbox" checked={removeBg} onChange={(e) => setRemoveBg(e.target.checked)} />
@@ -747,7 +796,7 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
                 <button
                   type="button"
                   disabled={!refineAssetId || applyingRefine}
-                  onClick={() => handleApplyRefine(false)}
+                  onClick={() => handleApplyRefine('new')}
                   className={secondaryButton}
                 >
                   {t('另存为新素材')}
@@ -755,7 +804,7 @@ export const AssetWorkshopDialog: React.FC<Props> = ({
                 <button
                   type="button"
                   disabled={!refineAssetId || applyingRefine}
-                  onClick={() => handleApplyRefine(true)}
+                  onClick={() => handleApplyRefine('replace')}
                   className={primaryButton}
                 >
                   {applyingRefine ? t('保存中…') : t('覆盖原素材并刷新图层')}

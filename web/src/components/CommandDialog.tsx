@@ -29,14 +29,14 @@ export function CommandDialog({ title, width, onClose, returnTo, children }: {
   return (
     <dialog ref={ref} aria-label={title}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className={`workbench-dialog m-auto max-w-[calc(100vw-2rem)] max-h-[82vh] overflow-y-auto rounded-xl border border-[#49514d] bg-[#242927] p-0 text-xs text-[#e4eae5] shadow-2xl backdrop:bg-black/60 ${width}`}>
-      <div className="flex items-center justify-between border-b border-[#39403c] px-5 py-3">
+      className={`workbench-dialog m-auto max-w-[calc(100vw-2rem)] max-h-[88vh] overflow-hidden open:flex open:flex-col rounded-xl border border-[#49514d] bg-[#242927] p-0 text-xs text-[#e4eae5] shadow-2xl backdrop:bg-black/60 ${width}`}>
+      <div className="flex shrink-0 items-center justify-between border-b border-[#39403c] px-5 py-3">
         <h2 className="text-sm font-semibold text-[#f1f5f2]">{title}</h2>
         <button aria-label={t('关闭{0}', title)} title={t('关闭 (Esc)')} onClick={onClose} className={dialogCloseButton}>
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className="space-y-4 p-5">{children}</div>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">{children}</div>
     </dialog>
   );
 }

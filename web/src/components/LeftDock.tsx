@@ -31,7 +31,7 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import { api, engineUrl, importBatchSize } from '../api/client';
+import { api, engineUrl, imagePatterns, importBatchSize } from '../api/client';
 import { diagnostic, msg, scopeLabel, translations } from '../i18n';
 import { flushWorkbenchSync, uid, useWorkbenchStore } from '../store/useWorkbenchStore';
 import type { PersonalAssetItem, ShapeKind } from '../types';
@@ -141,7 +141,7 @@ export const LeftDock: React.FC = () => {
   const handleImportExternalImage = async () => {
     const dlg = await api.nativeDialog('open', {
       title: t('导入图片素材至工程素材箱'),
-      filetypes: [[t('图像素材'), '*.png *.webp *.jpg *.jpeg *.tga *.bmp']],
+      filetypes: [[t('图像素材'), imagePatterns]],
     });
     if (!dlg.path) return;
     try {
@@ -201,7 +201,7 @@ export const LeftDock: React.FC = () => {
   const handleBatchImportFiles = async (saveToPersonal = false) => {
     const dlg = await api.nativeDialogMany({
       title: saveToPersonal ? t('批量添加图片到个人素材库') : t('批量导入多张图片到当前工程'),
-      filetypes: [[t('图像素材'), '*.png *.webp *.jpg *.jpeg *.tga *.bmp']],
+      filetypes: [[t('图像素材'), imagePatterns]],
     });
     if (dlg.paths?.length) await importBatch(dlg.paths, saveToPersonal);
   };
@@ -323,7 +323,7 @@ export const LeftDock: React.FC = () => {
   const handleRelinkOrReplace = async (assetId: string) => {
     const dlg = await api.nativeDialog('open', {
       title: t('重新链接或替换工程素材（所有引用此素材的图层将同步更新）'),
-      filetypes: [[t('图像素材'), '*.png *.webp *.jpg *.jpeg *.tga *.bmp']],
+      filetypes: [[t('图像素材'), imagePatterns]],
     });
     if (!dlg.path) return;
     try {
@@ -377,7 +377,7 @@ export const LeftDock: React.FC = () => {
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 onClick={handleImportExternalImage}
-                title={t('导入本地贴花或平铺底纹图片')}
+                title={t('导入本地贴花或平铺底纹图片（支持 DDS）')}
                 className="px-2.5 py-2 rounded bg-[#a4dfcf] hover:bg-[#b8eee0] text-[#171819] font-semibold flex items-center justify-center gap-1.5"
               >
                 <ImagePlus className="w-3.5 h-3.5 shrink-0" /> {t('导入图片')}
@@ -544,7 +544,8 @@ export const LeftDock: React.FC = () => {
                       className="flex min-w-0 flex-1 items-center gap-2 text-left after:absolute after:inset-0 after:rounded focus-visible:outline-[#a4dfcf]"
                     >
                       <img
-                        src={engineUrl(`/api/texture/asset/${asset.id}?sha=${asset.sha256 || '0'}`)}
+                        src={engineUrl(`/api/texture/asset/${asset.id}?sha=${asset.sha256 || '0'}&thumb=1`)}
+                        loading="lazy"
                         alt={asset.name}
                         className="w-9 h-9 object-contain rounded bg-[#121314] shrink-0"
                       />
@@ -738,7 +739,7 @@ export const LeftDock: React.FC = () => {
                         >
                           <div className="w-full h-14 bg-[#131517] rounded flex items-center justify-center p-1 overflow-hidden">
                             <img
-                              src={engineUrl(`/api/texture/personal?path=${encodeURIComponent(item.rel_path)}`)}
+                              src={engineUrl(`/api/texture/personal?path=${encodeURIComponent(item.rel_path)}&thumb=1`)}
                               alt={item.name}
                               loading="lazy"
                               className="max-w-full max-h-full object-contain group-hover:scale-105 transition"

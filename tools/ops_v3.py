@@ -336,7 +336,7 @@ def apply_single_v3_op(op: dict[str, Any], project: dict[str, Any], model: Model
         return None
 
     if action == "set_project_meta":
-        for key in ("name", "install_name", "bake_resolution", "active_group"):
+        for key in ("name", "install_name", "bake_resolution", "texture_format", "active_group"):
             if key in op:
                 project[key] = op[key]
         validate_v3(project)

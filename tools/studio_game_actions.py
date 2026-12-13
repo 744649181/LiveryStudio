@@ -11,8 +11,7 @@ import zipfile
 from contextlib import ExitStack
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-from PIL import Image
-
+from dds_texture import open_texture
 from extract_white_model import is_game
 from projection import Vehicle, bake_skin
 from studio_preferences import tr
@@ -115,6 +114,9 @@ def prepare_community_skin(vehicle, source, cache=None):
         stage.mkdir()
         original = {source_name(fields): fields["to"] for _, fields in
                     texture_rules(vehicle.blk.read_text(encoding="utf-8-sig"))}
+        # A baked material may add a normal map absent from the original template.
+        for part in vehicle.parts:
+            original.setdefault(f"{part}_n".casefold(), f"{part}_n.tga")
         output = ['name:t="user"']
         written = {}
         pixels = 0
@@ -127,7 +129,7 @@ def prepare_community_skin(vehicle, source, cache=None):
             if filename in written and written[filename] != texture:
                 raise ValueError(tr("同一纹理通道存在冲突映射", "Conflicting maps for the same texture slot") + f": {filename}")
             if filename not in written:
-                with open_member(texture, 512 * 1024**2) as stream, Image.open(stream) as image:
+                with open_member(texture, 512 * 1024**2) as stream, open_texture(stream, dds=texture.suffix.lower() == ".dds") as image:
                     pixels += image.width * image.height
                     if (image.format != texture.suffix[1:].upper() or image.width * image.height > 8192**2
                             or pixels > 8 * 8192**2):

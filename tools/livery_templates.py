@@ -320,7 +320,7 @@ def find_best_clean_spot(
     }
 
 
-def _analyze_vehicle_zones(model: Any) -> dict[str, Any]:
+def analyze_vehicle_zones(model: Any) -> dict[str, Any]:
     """Measure exact visible UV-clean side/roof armor zones & protected panel scopes per part on ANY vehicle (cached per model)."""
     cached = getattr(model, "_livery_template_zones_cache", None)
     if isinstance(cached, dict):
@@ -713,7 +713,7 @@ def build_template_nodes(
         character_asset_id = ""
     user_scope = spec.get("scope") or ""
 
-    zones = _analyze_vehicle_zones(model)
+    zones = analyze_vehicle_zones(model)
     hero = zones["hero_zone"]
     body = zones["body_zone"]
     roof = zones["roof_zone"]

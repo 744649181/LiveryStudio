@@ -87,6 +87,15 @@ class ModelTest(unittest.TestCase):
                 self.assertEqual(result["operations"][0]["scope"], ["面板/A"])
                 self.assertEqual(result["operations"][0]["view"], "左侧")
                 self.assertEqual(studio_model._endpoint(protocol, self.base_url + path), self.base_url + path)
+                studio_model.request_json(studio_model.model_connection(), "check", {"image": 1}, ["test-image"])
+                wire = self.log[-1][2]
+                parts = (wire["input"] if protocol == "responses" else wire["messages"])[-1]["content"]
+                if protocol.startswith("anthropic"):
+                    self.assertEqual(parts[0]["source"], {"type": "base64", "media_type": "image/png", "data": "test-image"})
+                else:
+                    url = "data:image/png;base64,test-image"
+                    self.assertEqual(parts[1]["image_url"], url if protocol == "responses" else {"url": url})
+                    self.assertEqual(parts[1]["type"], "input_image" if protocol == "responses" else "image_url")
 
     @unittest.skipUnless(os.name == "nt", "Windows credential storage")
     def test_protected_key_lifecycle(self):
