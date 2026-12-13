@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, ImagePlus, LoaderCircle, Palette, Sparkles, Wand2 } from 'lucide-react';
-import { api, engineUrl } from '../api/client';
+import { api, engineUrl, imagePatterns } from '../api/client';
 import { diagnostic, msg, scopeLabel, translations } from '../i18n';
 import { flushWorkbenchSync, useWorkbenchStore } from '../store/useWorkbenchStore';
 import type { MaterialMode } from '../types';
@@ -72,7 +72,7 @@ export const TemplateWizardDialog: React.FC<Props> = ({
   const handleImportCharacter = async () => {
     const dlg = await api.nativeDialog('open', {
       title: t('选择痛车主角立绘或主题徽标'),
-      filetypes: [[t('图像素材'), '*.png *.webp *.jpg *.jpeg *.tga *.bmp']],
+      filetypes: [[t('图像素材'), imagePatterns]],
     });
     if (dlg.path) await handlePickPersonalAsset(dlg.path);
   };
@@ -267,7 +267,7 @@ export const TemplateWizardDialog: React.FC<Props> = ({
                   className="flex w-14 shrink-0 flex-col items-center gap-0.5 rounded border border-[#32393b] bg-[#141718] p-1 hover:border-[#a4dfcf]"
                 >
                   <img
-                    src={engineUrl(`/api/texture/personal?path=${encodeURIComponent(item.rel_path)}`)}
+                    src={engineUrl(`/api/texture/personal?path=${encodeURIComponent(item.rel_path)}&thumb=1`)}
                     alt={item.name}
                     className="size-9 object-contain"
                   />

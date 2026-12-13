@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import { diagnostic, localizeSmartPlan, msg, scopeLabel, translations } from '../i18n';
-import { AgentDialog } from './AgentDialog';
+import { AgentDialog, DesignReview } from './AgentDialog';
 import { findNodeInTree, flattenRenderStack, flushWorkbenchSync, useWorkbenchStore } from '../store/useWorkbenchStore';
 import {
   buildClipMatrix,
@@ -39,6 +39,7 @@ const viewportSelect = 'min-w-0 max-w-full truncate rounded-md border border-[#4
 
 export const StageViewport: React.FC = () => {
   const [agentOpen, setAgentOpen] = useState(false);
+  const [reviewId, setReviewId] = useState('');
   const agentPrompt = useRef('');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -56,8 +57,6 @@ export const StageViewport: React.FC = () => {
     vehicleMeta,
     geometryVersion,
     stageMode,
-    showWhiteClay,
-    showProof,
     proofVersion,
     activeUvSlot,
     wipePosition,
@@ -68,19 +67,22 @@ export const StageViewport: React.FC = () => {
     viewName,
     camera,
     activeScope,
-    comboDraft,
     draftPreviewIsolated,
     hoveredDraftMember,
     smartSelection,
     smartHoveredPlanId,
     smartSelectedPlanId,
     activeTool,
-    pendingNode,
     ghostCursorCanvas,
     selectedId,
     hoveredSurface,
     pendingProposal,
   } = state;
+  const wholeDraft = pendingProposal?.design;
+  const comboDraft = wholeDraft ? null : state.comboDraft;
+  const pendingNode = wholeDraft ? null : state.pendingNode;
+  const showProof = !wholeDraft && state.showProof;
+  const showWhiteClay = !wholeDraft && state.showWhiteClay;
 
   useEffect(() => { agentPrompt.current = ''; }, [geometryVersion]);
 
@@ -243,6 +245,9 @@ export const StageViewport: React.FC = () => {
     highlightStyle: 0 | 1 | 2 | 3;
     hoverStyle: 0 | 1;
   } => {
+    if (wholeDraft) return {
+      effectiveActiveScope: '', effectiveBlockPickMode: -1, highlightScope: null, highlightStyle: 0, hoverStyle: 0,
+    };
     const isolatingDraft = Boolean(draftPreviewIsolated && comboDraft && comboDraft.length > 0);
     const effectiveActiveScope = isolatingDraft ? comboDraft! : activeScope;
     const effectiveBlockPickMode: -1 | 0 | 1 = isolatingDraft
@@ -579,7 +584,7 @@ export const StageViewport: React.FC = () => {
     const rect = e.currentTarget.getBoundingClientRect();
 
     // Right button -> Orbit, Middle button (or Alt+Left) -> Pan
-    if (e.button === 2 || (e.button === 0 && e.altKey)) {
+    if (e.button === 2 || (e.button === 0 && (e.altKey || wholeDraft))) {
       e.currentTarget.setPointerCapture(e.pointerId);
       dragRef.current = {
         kind: 'orbit',
@@ -892,6 +897,7 @@ export const StageViewport: React.FC = () => {
       return;
     }
 
+    if (wholeDraft) return;
     // Hover tracking: Ghost Preview or 3D <-> UV bidirectional highlight
     if (activeTool === 'place_pending' && pendingNode && vehicleMeta) {
       const hit = pickInActivePane(e.clientX, e.clientY);
@@ -936,7 +942,7 @@ export const StageViewport: React.FC = () => {
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
 
-    if ((e.shiftKey || e.ctrlKey) && selectedId && project) {
+    if (!wholeDraft && (e.shiftKey || e.ctrlKey) && selectedId && project) {
       const found = findNodeInTree(project.nodes, selectedId);
       if (found && !found.node.locked && found.node.kind !== 'folder' && found.node.kind !== 'fill_recolor') {
         if (e.ctrlKey) {
@@ -967,7 +973,8 @@ export const StageViewport: React.FC = () => {
   const stageFit = Math.min(paneW / 1600, paneH / 960);
   const canExit = activeTool !== 'select_transform' || comboDraft !== null || Boolean(state.selectedAssetId);
   const exitLabel = activeTool === 'select_transform' && comboDraft === null ? t('取消素材选择') : t('退出当前工具');
-  const showTransform = Boolean(selectedProjected) && activeTool === 'select_transform' && !showProof;
+  const showTransform = Boolean(selectedProjected) && activeTool === 'select_transform' && !showProof && !wholeDraft;
+  const proofFormat = project?.texture_format?.startsWith('dds') ? 'DDS' : 'TGA';
   const showScope = Boolean(Array.isArray(activeScope) ? activeScope.length : activeScope);
   const activeHover =
     stageMode === 'split_3d_uv' ||
@@ -986,7 +993,7 @@ export const StageViewport: React.FC = () => {
       ? t('智能选件 · 已生成 {0} 套方案（悬停预览 · 点击模型可重选）', smartSelection.plans.length)
       : t('智能选件 · 点击模型自动推荐对称/同向/延展方案'),
     select_transform: comboDraft ? t('组合草稿 · {0} 块', comboDraft.length)
-      : showProof ? t('回读导出 TGA 校样中')
+      : showProof ? t('回读导出 {0} 校样中', proofFormat)
       : state.selectedAssetId ? t('已选素材 · {0}', project?.assets[state.selectedAssetId]?.name || t('工程素材'))
       : showScope ? t('局部范围 · {0}', Array.isArray(activeScope) ? t('组合({0}块)', activeScope.length) : scopeLabel(activeScope))
       : '',
@@ -1125,7 +1132,7 @@ export const StageViewport: React.FC = () => {
             disabled={state.busy && !showProof}
             aria-pressed={showProof}
             aria-label={showProof ? t('退出回贴') : t('烘焙回读校样')}
-            title={t('GPU 烘焙并回读实际 TGA 贴图检查接缝与分辨率')}
+            title={t('GPU 烘焙并回读实际 {0} 贴图检查接缝与分辨率', proofFormat)}
           >
             <Camera className="w-3.5 h-3.5" /> {showProof ? t('退出回贴') : <span><span className="@max-[38rem]/viewport:hidden">{t('烘焙回读')}</span>{t('校样')}</span>}
           </button>
@@ -1211,7 +1218,7 @@ export const StageViewport: React.FC = () => {
             <Sparkles className="w-3.5 h-3.5" /> <span>{t('智能选件')}</span>
           </button>
           <button id="agent-proposal-command" type="button" aria-label={t('Agent 提案')} aria-haspopup="dialog"
-            title={t('描述涂装修改并生成待预览的提案')} className={viewportButton}
+            title={t('单次提案或 AI 自主创作整车涂装')} className={viewportButton}
             onClick={() => { setOpenPopover(null); setAgentOpen(true); }}>
             <MessageSquare className="size-3.5" /> <span className="@max-[38rem]/viewport:hidden">{t('Agent 提案')}</span>
           </button>
@@ -1250,13 +1257,16 @@ export const StageViewport: React.FC = () => {
 
       {/* Live Agent Batch Proposal Review Banner */}
       {agentOpen && <AgentDialog initialPage="request" promptDraft={agentPrompt} returnTo="agent-proposal-command" onClose={() => setAgentOpen(false)} />}
+      {pendingProposal?.design && reviewId === pendingProposal.id &&
+        <DesignReview proposal={pendingProposal} onClose={() => setReviewId('')} />}
       {pendingProposal && (
-        <div className="bg-[#233531] border-b border-[#a4dfcf]/50 px-4 py-2.5 flex items-center justify-between gap-4 z-20">
-          <div className="min-w-0">
+        <div className="bg-[#233531] border-b border-[#a4dfcf]/50 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+          <div className="min-w-0 flex-1 basis-40">
             <div className="text-xs font-semibold text-[#a4dfcf] flex items-center gap-2">
               <Sparkles className="w-4 h-4 shrink-0" />
               <span>
-                {t('Agent 实时提议预览（共 {0} 步操作 · 主视口已实时渲染预览效果）', pendingProposal.operations.length)}
+                {wholeDraft ? t('整车草稿 · {0} 层 · 拖动旋转预览', pendingProposal.operations.length)
+                  : t('Agent 实时提议预览（共 {0} 步操作 · 主视口已实时渲染预览效果）', pendingProposal.operations.length)}
               </span>
             </div>
             {pendingProposal.reason && (
@@ -1264,6 +1274,8 @@ export const StageViewport: React.FC = () => {
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            {wholeDraft && <button id="agent-review" className="rounded border border-[#679c8c] px-2 py-1 text-xs text-[#c7f4e8] hover:bg-[#365048]"
+              onClick={() => setReviewId(pendingProposal.id)}>{t('四视图复核')}</button>}
             <button
               disabled={state.busy}
               onClick={() => state.acceptProposal()}

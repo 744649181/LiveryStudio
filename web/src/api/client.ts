@@ -114,6 +114,23 @@ async function agentRequest<T>(action: string, body?: unknown): Promise<T> {
 }
 
 export const importBatchSize = 100;
+const imageExtensions = ['png', 'webp', 'jpg', 'jpeg', 'tga', 'bmp', 'dds'];
+export const imagePatterns = imageExtensions.map(ext => '*.' + ext).join(' ');
+export const isImageFile = (file: File) => imageExtensions.some(ext => file.name.toLowerCase().endsWith('.' + ext));
+
+interface RefineOptions {
+  asset_id: string;
+  alpha_mode: 'keep' | 'opaque' | 'invert';
+  remove_bg: boolean;
+  bg_tolerance: number;
+  bg_feather: number;
+  bg_mode: 'auto' | 'white' | 'black' | 'custom';
+  bg_color?: string;
+  auto_trim: boolean;
+  outline_width: number;
+  outline_color: string;
+}
+
 interface ImportBatch {
   assets: { id: string; name: string; width: number; height: number }[];
   count: number;
@@ -134,6 +151,10 @@ export const api = {
   testModelSettings: (draft: ModelConnectionDraft) => agentRequest<{ ok: true }>('test', draft),
   requestModelProposal: (prompt: string, expected_revision: string) =>
     agentRequest<{ proposal: LiveProposal }>('propose', { prompt, expected_revision }),
+  designLivery: (prompt: string, expected_revision: string, asset_id: string, vision: boolean, anchor: boolean) =>
+    agentRequest<{ proposal: LiveProposal }>('design', { prompt, expected_revision, asset_id, vision, anchor }),
+  designStatus: () => agentRequest<{ job: { id: string; phase: string } | null }>('design'),
+  cancelDesign: (id: string) => agentRequest('design/cancel', { id }),
 
   imageGenSettings: () => requestJson<ImageGenSettings>('/api/image_gen/settings'),
   saveImageGenSettings: (draft: Omit<ImageGenSettings, 'has_api_key'> & { api_key?: string; clear_api_key?: boolean }) =>
@@ -197,35 +218,19 @@ export const api = {
       body: JSON.stringify({ asset_id }),
     }),
 
-  refineAssetPreview: (payload: {
-    asset_id: string;
-    remove_bg: boolean;
-    bg_tolerance: number;
-    bg_feather: number;
-    bg_mode: 'auto' | 'white' | 'black' | 'custom';
-    bg_color?: string;
-    auto_trim: boolean;
-    outline_width: number;
-    outline_color: string;
-  }) =>
+  refineAssetPreview: (payload: RefineOptions & { channel: string }) =>
     requestJson<{ preview_b64: string; width: number; height: number; palette: string[] }>('/api/asset/refine_preview', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  refineAssetApply: (payload: {
-    asset_id: string;
-    remove_bg: boolean;
-    bg_tolerance: number;
-    bg_feather: number;
-    bg_mode: 'auto' | 'white' | 'black' | 'custom';
-    bg_color?: string;
-    auto_trim: boolean;
-    outline_width: number;
-    outline_color: string;
-    replace: boolean;
-    save_to_personal: boolean;
-  }) =>
+  exportAssetDds: (payload: RefineOptions, destination: string) =>
+    requestJson<{ path: string; width: number; height: number }>('/api/asset/export_dds', {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, destination }),
+    }),
+
+  refineAssetApply: (payload: RefineOptions & { replace: boolean; save_to_personal: boolean }) =>
     requestJson<{
       asset: { id: string; name: string; width: number; height: number };
       project: ProjectV3;
@@ -371,10 +376,10 @@ export const api = {
       { method: 'POST', body: JSON.stringify({ path }) }
     ),
 
-  uploadAssetBase64: (name: string, data_base64: string) =>
+  uploadAsset: (file: File) =>
     requestJson<{ asset: { id: string; name: string; width: number; height: number }; project: ProjectV3 }>(
-      '/api/asset/upload',
-      { method: 'POST', body: JSON.stringify({ name, data_base64 }) }
+      `/api/asset/upload?name=${encodeURIComponent(file.name)}`,
+      { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } }
     ),
 
   relinkAsset: (asset_id: string, path: string) =>

@@ -5,6 +5,8 @@ export type NodeKind = 'folder' | 'decal' | 'tile' | 'fill_recolor' | 'text' | '
 export type RecolorMode = 'solid' | 'eyedropper' | 'hsl';
 export type MaterialMode = 'inherit' | 'matte' | 'semi_gloss' | 'gloss' | 'metal' | 'pearl';
 export type BakeResolution = 'native' | '4k';
+export const textureFormats = { tga: 'TGA', dds: 'DDS · RGBA8', dds_dxt5: 'DDS · DXT5' };
+export type TextureFormat = keyof typeof textureFormats;
 export type StageMode = 'single_3d' | 'split_3d_uv' | 'wipe_compare';
 export type ActiveTool =
   | 'select_transform'
@@ -153,6 +155,7 @@ export interface ProjectV3 {
   name: string;
   install_name: string;
   bake_resolution: BakeResolution;
+  texture_format: TextureFormat;
   vehicle: Record<string, unknown> | string;
   assets: Record<string, AssetRecord>;
   groups: Record<string, string[]>;
@@ -252,6 +255,26 @@ export interface FontOption {
 }
 
 export interface LiveProposal {
+  design?: {
+    vision: boolean;
+    fitted: number;
+    anchored: number | null;
+    selection: { faces: number; panels: number; uv_islands: number; shared_texels: number; covered_texels: number } | null;
+    reviews: { summary: string; applied: number; skipped: number }[];
+    checks: {
+      index: number;
+      overall_score: number;
+      valid: boolean;
+      warnings: string[];
+      metrics: {
+        focus_visible_ratio: number;
+        surface_score?: number;
+        layer_overlap_ratio?: number;
+        layer_occluded_ratio?: number;
+        layer_covering_ratio?: number;
+      };
+    }[];
+  };
   id: string;
   status: string;
   reason: string;

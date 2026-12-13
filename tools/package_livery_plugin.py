@@ -17,7 +17,7 @@ COMPONENTS = (
 )
 RUNTIME = (
     "requirements-agent.txt", "tools/agent_mcp.py", "tools/agent_project.py",
-    "tools/agent_regions.py", "tools/delivery_v3.py", "tools/extract_white_model.py",
+    "tools/agent_regions.py", "tools/dds_texture.py", "tools/delivery_v3.py", "tools/extract_white_model.py",
     "tools/gpu_baker.py", "tools/live_transport.py", "tools/make_elements.py",
     "tools/ops_v3.py", "tools/parametric_art.py", "tools/placement_score.py",
     "tools/project_v3.py", "tools/projection.py", "tools/skin_studio.py",

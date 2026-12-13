@@ -11,10 +11,12 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageFilter
 
+from dds_texture import open_texture, save_dds
 from parametric_art import render_shape_layer, render_text_layer
 from project_v3 import (
     BLEND_MODES,
     RECOLOR_MODES,
+    TEXTURE_FORMATS,
     effective_scope_masks,
     flatten_render_stack,
     parse_hex_color,
@@ -604,6 +606,10 @@ class GPUBaker:
     def bake_v3(self, project: dict[str, Any], skin_dir: Path, *,
                 bundle_dir: Path | None = None, preview_folder: Path | None = None) -> dict[str, Image.Image]:
         vehicle = self.model.vehicle
+        texture_format = project.get("texture_format", "tga")
+        if texture_format not in TEXTURE_FORMATS:
+            raise ValueError(f"不支持的贴图格式：{texture_format}")
+        dds = texture_format != "tga"
         skin_dir.mkdir(parents=True, exist_ok=True)
         bake_res = project.get("bake_resolution", "native")
         sizes = target_part_sizes(vehicle, bake_res)
@@ -807,14 +813,21 @@ class GPUBaker:
             if mir_vis is not prim_vis:
                 mir_vis.release()
 
-        # Write out final TGA files, optional preview PNGs, and Dagor _n PBR maps
+        # The template stays in TGA. Only change filenames in the baked output.
         proof_overlays: dict[str, Image.Image] = {}
         added_normals: dict[str, str] = {}
 
         for filename in vehicle.files:
             part = Path(filename).stem
+            output = skin_dir / (f"{part}.dds" if dds else filename)
             if part not in part_states:
-                shutil.copyfile(vehicle.template / filename, skin_dir / filename)
+                if filename in added_normals.values():
+                    continue
+                if dds:
+                    with Image.open(vehicle.template / filename) as extra:
+                        save_dds(extra, output)
+                else:
+                    shutil.copyfile(vehicle.template / filename, output)
                 continue
 
             st = part_states[part]
@@ -838,22 +851,24 @@ class GPUBaker:
                     merged = rgb_merged
                 else:
                     merged = Image.alpha_composite(orig_rgba, result_img)
-                merged.save(skin_dir / filename)
                 if preview_folder is not None:
                     result_img.save(preview_folder / f"{part}.png")
             else:
-                if size != vehicle.size(part):
-                    st["orig_rgba"].save(skin_dir / filename)
-                else:
-                    shutil.copyfile(vehicle.template / filename, skin_dir / filename)
+                merged = st["orig_rgba"]
+            if dds:
+                save_dds(merged, output, dxt5=texture_format == "dds_dxt5")
+            elif st["touched"] or size != vehicle.size(part):
+                merged.save(output)
+            else:
+                shutil.copyfile(vehicle.template / filename, output)
 
-            with Image.open(skin_dir / filename) as saved_tga:
-                proof_overlays[part] = vehicle.proof_texture(part, saved_tga)
+            with open_texture(output) as saved:
+                proof_overlays[part] = vehicle.proof_texture(part, saved)
                 # For camo_skin_tex proof where stock RGB has alpha=0 in unpainted regions, blend over stock RGB for realistic WYSIWYG proof!
-                if saved_tga.mode == "RGBA" and part not in vehicle.replace_parts:
+                if saved.mode == "RGBA" and part not in vehicle.replace_parts:
                     stock_opaque = st["orig_rgba"].copy()
                     stock_opaque.putalpha(255)
-                    proof_overlays[part] = Image.alpha_composite(stock_opaque, saved_tga.convert("RGBA"))
+                    proof_overlays[part] = Image.alpha_composite(stock_opaque, saved.convert("RGBA"))
 
             # Synthesize Dagor _n normal map R (smoothness) and B (metalness) channels while preserving G/A normals
             if st["pbr_touched"]:
@@ -864,13 +879,14 @@ class GPUBaker:
                     pbr_arr = np.frombuffer(pbr_bytes, dtype=np.uint8).reshape((size[1], size[0], 4))
                     cov = pbr_arr[:, :, 2:3].astype(np.float32) / 255.0
                     if (cov > 0.005).any():
-                        with Image.open(n_path) as raw_n:
+                        with open_texture(n_path) as raw_n:
                             n_rgba = _resize_channels_independent(raw_n.convert("RGBA"), size, Image.Resampling.BILINEAR)
                         n_arr = np.asarray(n_rgba, dtype=np.float32).copy()
                         # Channel 0 (R) = Smoothness, Channel 2 (B) = Metalness; Channels 1 (G) & 3 (A) = Normal Y/X untouched!
                         n_arr[:, :, 0:1] = n_arr[:, :, 0:1] * (1.0 - cov) + pbr_arr[:, :, 0:1].astype(np.float32) * cov
                         n_arr[:, :, 2:3] = n_arr[:, :, 2:3] * (1.0 - cov) + pbr_arr[:, :, 2:3][:, :, :1] * 0.0 + pbr_arr[:, :, 1:2].astype(np.float32) * cov
-                        Image.fromarray(np.rint(n_arr).clip(0, 255).astype(np.uint8), "RGBA").save(skin_dir / n_out_name)
+                        normal = Image.fromarray(np.rint(n_arr).clip(0, 255).astype(np.uint8), "RGBA")
+                        normal.save((skin_dir / n_out_name).with_suffix(".dds" if dds else ".tga"))
                         added_normals[part] = n_out_name
 
             # Release GPU textures for this part
@@ -880,15 +896,11 @@ class GPUBaker:
             for t in (*st["canvas"], *st["pbr"]):
                 t.release()
 
-        # Copy any existing unmodified normal maps referenced in template blk and write final .blk
+        # Vehicle.files already includes all template targets, even non-paintable maps.
         blk_text = vehicle.blk.read_text(encoding="utf-8-sig")
-        for match in re.finditer(r'\bto\s*:\s*t\s*=\s*"([^"]+)"', blk_text):
-            ref_file = match.group(1)
-            src_extra = vehicle.template / ref_file
-            dst_extra = skin_dir / ref_file
-            if src_extra.is_file() and not dst_extra.is_file():
-                shutil.copyfile(src_extra, dst_extra)
         final_blk = _ensure_blk_normal_rules(blk_text, added_normals)
+        if dds:
+            final_blk = re.sub(r'(\bto\s*:\s*t\s*=\s*"[^"\r\n]+)\.tga"', r'\1.dds"', final_blk, flags=re.IGNORECASE)
         (skin_dir / vehicle.blk.name).write_text(final_blk, encoding="utf-8")
 
         return proof_overlays

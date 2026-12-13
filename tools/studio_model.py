@@ -129,11 +129,23 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def _request(settings, key, system, user):
+def _request(settings, key, system, user, images=()):
     protocol = settings["protocol"]
     data = {"model": settings["model"]}
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     user_message = {"role": "user", "content": user}
+    if images:
+        if protocol.startswith("anthropic"):
+            parts = [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": image}}
+                     for image in images]
+            parts.append({"type": "text", "text": user})
+        elif protocol == "responses":
+            parts = [{"type": "input_text", "text": user}]
+            parts.extend({"type": "input_image", "image_url": "data:image/png;base64," + image} for image in images)
+        else:
+            parts = [{"type": "text", "text": user}]
+            parts.extend({"type": "image_url", "image_url": {"url": "data:image/png;base64," + image}} for image in images)
+        user_message["content"] = parts
     if protocol in ("anthropic", "anthropic_bearer"):
         data.update(system=system, messages=[user_message], max_tokens=3072)
         headers["anthropic-version"] = "2023-06-01"
@@ -146,7 +158,7 @@ def _request(settings, key, system, user):
         if key:
             headers["Authorization"] = "Bearer " + key
         if protocol == "responses":
-            data.update(instructions=system, input=user, max_output_tokens=3072, store=False)
+            data.update(instructions=system, input=[user_message] if images else user, max_output_tokens=3072, store=False)
         else:
             data["messages"] = [{"role": "system", "content": system}, user_message]
     request = Request(_endpoint(protocol, settings["base_url"]), json.dumps(data).encode(), headers)
@@ -271,18 +283,31 @@ def _validate_proposal(result, context):
     return {"summary": summary.strip(), "operations": operations}
 
 
-def generate_proposal(prompt, context):
+def validate_prompt(prompt):
     if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 4000:
         raise ValueError("请填写 1 到 4000 个字符的涂装指令。")
-    settings, key = _resolve({}, _read())
-    user = json.dumps({"工程摘要": context, "用户指令": prompt.strip()}, ensure_ascii=False)
+    return prompt.strip()
+
+
+def model_connection():
+    return _resolve({}, _read())
+
+
+def request_json(connection, guide, payload, images=()):
+    user = json.dumps(payload, ensure_ascii=False, allow_nan=False)
     if len(user) > 100_000:
         raise ValueError("选区摘要过大，请缩小选区。")
-    body = _request(settings, key, _GUIDE, user)
+    body = _request(*connection, guide, user, images)
     if body.startswith("```") and body.endswith("```"):
         _, _, body = body[:-3].partition("\n")
     try:
         result = json.loads(body)
     except (ValueError, RecursionError):
         raise ValueError("模型未返回 JSON 涂装提案，请重新描述修改或检查模型。") from None
+    return result
+
+
+def generate_proposal(prompt, context):
+    prompt = validate_prompt(prompt)
+    result = request_json(model_connection(), _GUIDE, {"工程摘要": context, "用户指令": prompt})
     return _validate_proposal(result, context)

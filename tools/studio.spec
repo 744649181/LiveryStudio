@@ -35,7 +35,11 @@ for package in ("numpy", "Pillow", "moderngl", "glcontext", "zstandard", "PyInst
         if "licenses" in file.parts:
             folder = Path(*file.parts[file.parts.index("licenses") + 1:]).parent
             licenses.append((str(installed.locate_file(file)), str(Path("licenses") / package / folder)))
-licenses.append((str(root / "docs/licenses/wt_ext.txt"), "licenses/wt_ext"))
+decoder_license = root / ".tmp_wt/wt_ext/LICENSE"
+if not decoder_license.is_file():
+    decoder_license = root / "docs/licenses/wt_ext.txt"
+if decoder_license.is_file():
+    licenses.append((str(decoder_license), "licenses/wt_ext"))
 
 entries = [root / "studio.py", tools_dir / "extract_white_model.py"]
 a = Analysis(
@@ -56,6 +60,8 @@ a = Analysis(
         "live_transport",
         "make_elements",
         "studio_image_gen",
+        "studio_model",
+        "studio_autodesign",
         "livery_templates",
     ],
     binaries=binaries, datas=licenses + [(str(backend / "res/unknown.bmp"), "res")],
@@ -101,10 +107,10 @@ shutil.make_archive(str(archive.with_suffix("")), "zip", output.parent, output.n
 
 # Reuse the same assets and frontend without packaging the native runtime.
 from zipfile import ZipFile, ZIP_DEFLATED
-modules = """agent_mcp agent_project agent_regions delivery_v3 engine_server extract_white_model
+modules = """agent_mcp agent_project agent_regions dds_texture delivery_v3 engine_server extract_white_model
 gpu_baker live_transport livery_templates make_elements ops_v3 parametric_art placement_score
 project_v3 projection skin_studio studio_editor studio_game_actions studio_home studio_i18n
-studio_image_gen studio_live_edit studio_model studio_preferences studio_recycle studio_theme
+studio_autodesign studio_image_gen studio_live_edit studio_model studio_preferences studio_recycle studio_theme
 studio_version studio_viewport studio_window surface_blocks uv_map white_model_dialog wt_vehicle_catalog
 wt_vehicle_template""".split()
 files.update(tools_dir / f"{module}.py" for module in modules)

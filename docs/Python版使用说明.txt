@@ -27,6 +27,23 @@ Open the sample from File. Save your own project in a new folder. Removing an it
 only hides it. Moving it to the Recycle Bin acts on the actual file.
 Other vehicles require WT Asset Explorer. See docs/other_vehicle.md.
 
+DDS 贴图 / DDS textures
+  通过「导入图片」、拖拽、批量导入或个人素材库添加二维 DDS。点素材旁的剪刀查看 RGB 和 Alpha，精修后点「导出 DDS…」另存单张无损贴图。
+  在「导出发布包」中选择 TGA、DDS · RGBA8（无损）或 DDS · DXT5（有损压缩颜色贴图）。校样和热更新使用同一设置。法线、辅助贴图始终无损。
+  支持单张二维 DDS，每边最多 8192 像素。直接导入会保留原文件。编辑和重新编码只处理最高分辨率，不生成 mipmap。
+  Import a 2D DDS file, drop it into the window, or add it through batch import or the personal library. Use the scissors beside an asset to inspect RGB and alpha, edit transparency and export a single lossless DDS.
+  In Export package, choose TGA (default), DDS · RGBA8 (lossless) or DDS · DXT5 (lossy color maps). Proofs and game updates use the same format. Normal and auxiliary maps remain lossless.
+  Import single 2D DDS textures up to 8192 pixels per side. Direct imports preserve the original files. Editing and re-encoding use the top level only and do not generate mipmaps.
+  每边最多 8192 像素。编辑与重新编码仅使用最高分辨率图像。
+  Each dimension is limited to 8192 pixels. Edits and re-encoding use only the top mip level.
+
+内置 AI 自主创作 / Built-in AI full design
+  打开「Agent 提案」→「模型设置」配置模型，再选「AI 自主创作」。可指定一张工程主图和优先选区。输入设计要求，点「开始整车创作」。
+  每次创作会调用模型 2–3 次，可能产生费用。默认只发送描述、几何统计、主图配色和新增图层参数。开启视觉复核后还发送含原涂装的四视图和主图缩略图。仅使用有权交给模型的内容。
+  点「四视图复核」检查结果，接受后可按 Ctrl+Z 整组撤销。不会自动保存、导出或安装。
+  Configure a model under Agent proposal → Model settings. Select AI full design, choose optional artwork and enter your brief. Review the four views before accepting. Ctrl+Z undoes the whole group.
+  The model receives design data in 2–3 calls. Charges may apply. Vision also sends views of the current design and the selected thumbnail. Use only authorized materials.
+
 可选 MCP 服务 / Optional MCP stdio service
   .\.venv\Scripts\python.exe -m pip install -r requirements-agent.txt
   .\start.cmd --mcp

@@ -20,6 +20,7 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from dds_texture import open_texture
 from projection import CANVAS, ROOT, VIEWS, Vehicle, block_union, layer_camera, read_project, reference
 
 FORMAT_V3 = "vehicle-studio-3"
@@ -28,6 +29,7 @@ NODE_KINDS = ("folder", "decal", "tile", "fill_recolor", "text", "shape")
 PROJECTED_KINDS = ("decal", "tile", "text", "shape")
 RECOLOR_MODES = ("solid", "eyedropper", "hsl")
 BAKE_RESOLUTIONS = ("native", "4k")
+TEXTURE_FORMATS = ("tga", "dds", "dds_dxt5")
 
 MATERIAL_PRESETS: dict[str, tuple[float, float] | None] = {
     "inherit": None,
@@ -367,12 +369,15 @@ def _resolve_candidate_file(path_str: str, base_dirs: tuple[Path, ...]) -> Path 
 
 
 def register_asset_file(project: dict[str, Any], file_path: str | Path, *,
-                        bundle_dir: Path | None = None, copy_to_bundle: bool = False) -> str:
+                        bundle_dir: Path | None = None, copy_to_bundle: bool = False,
+                        allow_missing: bool = True) -> str:
     """Register an external image into project['assets'] (deduplicating by SHA-256) and return asset_id."""
     assets = project.setdefault("assets", {})
     search_bases = tuple(b for b in (bundle_dir, ROOT) if b is not None)
     resolved = _resolve_candidate_file(str(file_path), search_bases)
     if resolved is None:
+        if not allow_missing:
+            raise FileNotFoundError(f"找不到素材文件：{file_path}")
         # Register as offline/missing placeholder so legacy broken projects still open cleanly!
         stem = Path(file_path).name or "missing.png"
         for existing_id, rec in assets.items():
@@ -391,30 +396,49 @@ def register_asset_file(project: dict[str, Any], file_path: str | Path, *,
         }
         return asset_id
 
-    raw = resolved.read_bytes()
-    digest = hashlib.sha256(raw).hexdigest()
-    for existing_id, rec in assets.items():
-        if rec.get("sha256") == digest and not rec.get("missing"):
-            if copy_to_bundle and bundle_dir is not None and not rec.get("bundle_path"):
-                _archive_bytes_into_bundle(rec, raw, resolved.name, bundle_dir)
-            return existing_id
+    return register_asset_bytes(project, resolved.read_bytes(), resolved.name, source=resolved,
+                                bundle_dir=bundle_dir if copy_to_bundle else None)
 
-    with Image.open(io.BytesIO(raw)) as image:
+
+def register_asset_bytes(project: dict[str, Any], raw: bytes, name: str, *,
+                         source: Path | None = None, bundle_dir: Path | None = None, replace_id: str | None = None) -> str:
+    """Validate uploads before writing them. Store the original encoded file once."""
+    assets = project.setdefault("assets", {})
+    if replace_id is not None and replace_id not in assets:
+        raise KeyError(f"工程中不存在素材 ID：{replace_id}")
+    if Path(name).name != name:
+        raise ValueError("Invalid asset filename")
+    with open_texture(io.BytesIO(raw), dds=Path(name).suffix.lower() == ".dds") as image:
         width, height = image.size
+    digest = hashlib.sha256(raw).hexdigest()
+    if replace_id is None:
+        for existing_id, rec in assets.items():
+            if rec.get("sha256") == digest and not rec.get("missing"):
+                if bundle_dir is not None and not rec.get("bundle_path"):
+                    _archive_bytes_into_bundle(rec, raw, name, bundle_dir)
+                return existing_id
 
-    asset_id = f"asset_{digest[:12]}"
+    if source is None and bundle_dir is None:
+        directory = ROOT / "work/uploaded_assets"
+        directory.mkdir(parents=True, exist_ok=True)
+        source = directory / f"{digest[:12]}_{name}"
+        source.write_bytes(raw)
+    asset_id = replace_id or f"asset_{digest[:12]}"
+    # Relinking keeps the old ID. Reimporting the original must not replace the edit.
+    if replace_id is None and asset_id in assets and assets[asset_id].get("sha256") != digest:
+        asset_id = new_id("asset")
     rec = {
         "id": asset_id,
-        "name": resolved.name,
+        "name": name,
         "sha256": digest,
         "bundle_path": None,
-        "source_path": reference(resolved),
+        "source_path": reference(source) if source else None,
         "width": width,
         "height": height,
         "missing": False,
     }
-    if copy_to_bundle and bundle_dir is not None:
-        _archive_bytes_into_bundle(rec, raw, resolved.name, bundle_dir)
+    if bundle_dir is not None:
+        _archive_bytes_into_bundle(rec, raw, name, bundle_dir)
     assets[asset_id] = rec
     return asset_id
 
@@ -437,28 +461,32 @@ def _archive_bytes_into_bundle(rec: dict[str, Any], raw: bytes, original_name: s
 
 @lru_cache(maxsize=64)
 def _decode_bytes_rgba(raw: bytes) -> Image.Image:
-    with Image.open(io.BytesIO(raw)) as img:
+    with open_texture(io.BytesIO(raw), dds=raw.startswith(b"DDS ")) as img:
         return img.convert("RGBA")
+
+
+def asset_files(rec: dict[str, Any], bundle_dir: Path | None):
+    bases = tuple(b for b in (bundle_dir, ROOT) if b is not None)
+    for key in ("bundle_path", "source_path"):
+        found = _resolve_candidate_file(rec.get(key), bases)
+        if found is not None:
+            yield found
 
 
 def resolve_asset_image(project: dict[str, Any], asset_id: str, bundle_dir: Path | None = None) -> Image.Image:
     rec = project.get("assets", {}).get(asset_id)
     if not rec:
         return missing_placeholder(asset_id)
-    candidates: list[str] = []
-    if rec.get("bundle_path"):
-        candidates.append(rec["bundle_path"])
-    if rec.get("source_path"):
-        candidates.append(rec["source_path"])
-    bases = tuple(b for b in (bundle_dir, ROOT) if b is not None)
-    for cand in candidates:
-        found = _resolve_candidate_file(cand, bases)
-        if found is not None:
-            try:
-                rec["missing"] = False
-                return _decode_bytes_rgba(found.read_bytes())
-            except OSError:
-                continue
+    for found in asset_files(rec, bundle_dir):
+        try:
+            rec["missing"] = False
+            # Do not pin dozens of 4K/8K atlases and their encoded bytes in the decal cache.
+            if rec.get("width", 0) * rec.get("height", 0) > 1024**2:
+                with open_texture(found) as image:
+                    return image.convert("RGBA")
+            return _decode_bytes_rgba(found.read_bytes())
+        except (OSError, ValueError, NotImplementedError):
+            continue
     rec["missing"] = True
     size = (int(rec.get("width", 512)), int(rec.get("height", 512)))
     return missing_placeholder(rec.get("name", asset_id), size)
@@ -467,28 +495,11 @@ def resolve_asset_image(project: dict[str, Any], asset_id: str, bundle_dir: Path
 def relink_asset(project: dict[str, Any], asset_id: str, new_file_path: str | Path,
                  bundle_dir: Path | None = None) -> dict[str, Any]:
     """Relink a missing asset or replace footage (PR Replace Footage) across all referencing layers."""
-    assets = project.get("assets", {})
-    if asset_id not in assets:
-        raise KeyError(f"工程中不存在素材 ID：{asset_id}")
     target = Path(new_file_path).resolve()
     if not target.is_file():
         raise FileNotFoundError(f"找不到替换素材文件：{target}")
-    raw = target.read_bytes()
-    with Image.open(io.BytesIO(raw)) as img:
-        width, height = img.size
-    digest = hashlib.sha256(raw).hexdigest()
-    rec = assets[asset_id]
-    rec.update({
-        "name": target.name,
-        "sha256": digest,
-        "source_path": reference(target),
-        "width": width,
-        "height": height,
-        "missing": False,
-    })
-    if bundle_dir is not None:
-        _archive_bytes_into_bundle(rec, raw, target.name, bundle_dir)
-    return rec
+    register_asset_bytes(project, target.read_bytes(), target.name, source=target, bundle_dir=bundle_dir, replace_id=asset_id)
+    return project["assets"][asset_id]
 
 
 def iter_nodes(nodes: list[dict[str, Any]], parent_folder: dict[str, Any] | None = None):
@@ -643,6 +654,7 @@ def migrate_legacy_to_v3(legacy_data: dict[str, Any], *, source_path: Path | Non
         "name": proj_name,
         "install_name": f"LiveryStudio_{safe_veh}_{safe_proj}",
         "bake_resolution": "native",
+        "texture_format": "tga",
         "vehicle": vehicle.config,
         "assets": {},
         "groups": groups,
@@ -726,6 +738,7 @@ def create_empty_v3(vehicle_spec: Any, name: str = "未命名涂装") -> dict[st
         "name": name,
         "install_name": f"LiveryStudio_{safe_veh}_{safe_proj}",
         "bake_resolution": "native",
+        "texture_format": "tga",
         "vehicle": vehicle.config,
         "assets": {},
         "groups": {},
@@ -745,6 +758,9 @@ def validate_v3(data: dict[str, Any]) -> dict[str, Any]:
     bake_res = data.get("bake_resolution", "native")
     if bake_res not in BAKE_RESOLUTIONS:
         raise ValueError(f"不支持的烘焙分辨率档位：{bake_res}")
+    texture_format = data.get("texture_format", "tga")
+    if texture_format not in TEXTURE_FORMATS:
+        raise ValueError(f"不支持的贴图格式：{texture_format}")
 
     raw_groups = data.get("groups", {})
     if not isinstance(raw_groups, dict):
@@ -829,6 +845,7 @@ def validate_v3(data: dict[str, Any]) -> dict[str, Any]:
         "name": name,
         "install_name": install_name,
         "bake_resolution": bake_res,
+        "texture_format": texture_format,
         "vehicle": veh,
         "assets": assets,
         "groups": groups,
@@ -902,10 +919,8 @@ def load_project_v3(path: str | Path) -> tuple[dict[str, Any], Path | None, str]
                         veh[key] = str(rel_cand)
             project["vehicle"] = veh
         # Refresh missing status on assets
-        bases = tuple(b for b in (bundle_dir, ROOT) if b is not None)
         for rec in project["assets"].values():
-            cands = [p for p in (rec.get("bundle_path"), rec.get("source_path")) if p]
-            rec["missing"] = not any(_resolve_candidate_file(c, bases) is not None for c in cands)
+            rec["missing"] = not any(asset_files(rec, bundle_dir))
         return project, bundle_dir, revision
 
     if parsed.get("format") in ("plz05-projection-1", "vehicle-studio-2"):
@@ -951,10 +966,8 @@ def save_project_v3(project: dict[str, Any], destination: str | Path, *,
     bundle_dir.mkdir(parents=True, exist_ok=True)
 
     # Archive all available assets into bundle_dir/assets/ by SHA-256
-    bases = (source_bundle or bundle_dir, ROOT)
     for rec in normalized["assets"].values():
-        cands = [p for p in (rec.get("bundle_path"), rec.get("source_path")) if p]
-        found = next((f for c in cands if (f := _resolve_candidate_file(c, bases)) is not None), None)
+        found = next(asset_files(rec, source_bundle or bundle_dir), None)
         if found is not None:
             raw = found.read_bytes()
             rec["sha256"] = rec.get("sha256") or hashlib.sha256(raw).hexdigest()

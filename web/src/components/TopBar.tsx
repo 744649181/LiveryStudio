@@ -22,7 +22,7 @@ import { AgentDialog } from './AgentDialog';
 import { api } from '../api/client';
 import { diagnostic, msg, translations, type UiText } from '../i18n';
 import { cloneProject, drainWorkbenchSync, flushWorkbenchSync, useWorkbenchStore } from '../store/useWorkbenchStore';
-import type { BakeResolution } from '../types';
+import { textureFormats, type BakeResolution, type TextureFormat } from '../types';
 
 type Session = Awaited<ReturnType<typeof api.newProject>> & { bundle_dir?: string | null };
 type SessionChange = {
@@ -255,7 +255,7 @@ export const TopBar: React.FC = () => {
       return;
     }
     state.setBusy(true);
-    state.setStatus(msg('正在通过 GPU ({0}) 烘焙并原子覆盖游戏 UserSkins…', project.bake_resolution.toUpperCase()));
+    state.setStatus(msg('正在通过 GPU ({0}) 烘焙并原子覆盖游戏 UserSkins…', textureFormats[project.texture_format] + ' · ' + project.bake_resolution.toUpperCase()));
     try {
       const res = await api.installHotReload(project, project.install_name, gamePath);
       state.setStatus(
@@ -315,6 +315,34 @@ export const TopBar: React.FC = () => {
     })
     .slice(0, 120)
     .map(row => state.language === 'en' && row.name_en ? { ...row, name: row.name_en } : row);
+
+  const textureOptions = project && (
+    <div className="space-y-1.5">
+      <label className="flex items-center gap-3">
+        <span className="font-medium">{t('贴图格式')}</span>
+        <select
+          aria-label={t('贴图格式')}
+          className={field + ' flex-1'}
+          value={project.texture_format}
+          onChange={e => {
+            const format = e.target.value as TextureFormat;
+            state.commitMutation(msg('切换贴图格式至 {0}', textureFormats[format]), draft => {
+              draft.texture_format = format;
+            });
+          }}
+        >
+          {Object.entries(textureFormats).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      <p className="text-[#b0b9b3] leading-relaxed">
+        {t(project.texture_format === 'dds_dxt5'
+          ? '颜色贴图有损压缩，透明度可能略有变化。法线和辅助贴图保持无损。'
+          : project.texture_format === 'dds'
+          ? '无损保存颜色和 Alpha 通道，文件较大。'
+          : '默认使用 TGA。所选格式用于校样、导出与热更新。')}
+      </p>
+    </div>
+  );
 
   return (
     <>
@@ -551,6 +579,7 @@ export const TopBar: React.FC = () => {
 
       {confirmInstall && project && (
         <CommandDialog title={t('确认更新游戏涂装')} width="w-[460px]" returnTo="install-command" onClose={() => setConfirmInstall(false)}>
+          {textureOptions}
           <p className="break-all rounded bg-[#181d1b] p-3">{gamePath}/UserSkins/{project.install_name}</p>
           <p className="text-amber-200">{t('同名目录中的所有文件都会被替换。工程撤销无法恢复这些文件，请先备份。')}</p>
           <div className="flex justify-end gap-2">
@@ -692,6 +721,7 @@ export const TopBar: React.FC = () => {
       {/* Export Package Modal */}
       {exportModalOpen && project && (
         <CommandDialog title={t('导出发布包')} width="w-[440px]" returnTo="export-command" onClose={() => setExportModalOpen(false)}>
+            {textureOptions}
             <div className="space-y-1.5">
               <p className="font-medium">{t('烘焙规格')} <strong className="ml-2 text-[#a4dfcf]">{project.bake_resolution === '4k' ? '4096 × 4096' : t('原尺寸贴图')}</strong></p>
               <p className="text-[#b0b9b3] leading-relaxed">{t('模板含')} <code>_n</code> {t('法线贴图时，导出会写入所设材质的光滑度与金属度，并保留原车铆钉法线。')}</p>
